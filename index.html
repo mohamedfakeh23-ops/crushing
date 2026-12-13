@@ -353,6 +353,8 @@ nav .tab{font-size:13.5px;padding:12px 2px}
     <div class="grid2" id="adminActions">
       <button id="btnAdd">＋ New pour</button>
       <button class="ghost" id="btnLog">Import log</button>
+      <button class="ghost" id="btnImpRes" style="grid-column:1/-1">Import technician results</button>
+      <div class="small" id="resWait" style="grid-column:1/-1;margin-top:-2px;line-height:1.6"></div>
       <button class="ghost" id="btnDay" style="grid-column:1/-1">Upload log to GitHub</button>
       <div class="small sendmode" id="dayMode" style="grid-column:1/-1">Sends pours.json to the repo with the token saved in Settings. The technician app picks it up when he next opens his link.</div>
     </div>
@@ -429,7 +431,7 @@ nav .tab{font-size:13.5px;padding:12px 2px}
       <div class="credit">
         <div class="credit-name">Designed & developed by Eng. Mohamed Fakeh</div>
         <div class="credit-meta">Fugro Laboratory · Concrete Testing</div>
-        <div class="credit-meta"><span id="ver">v51</span> · <span id="buildDate">13 Dec 2026</span></div>
+        <div class="credit-meta"><span id="ver">v52</span> · <span id="buildDate">13 Dec 2026</span></div>
       </div>
       <div class="footline" style="margin-top:10px"><span id="techBadge" class="badge">technician</span> · <span id="modeLink" class="modelink">Admin sign-in</span></div>
     </div>
@@ -472,7 +474,7 @@ nav .tab{font-size:13.5px;padding:12px 2px}
       <div id="waBox"></div>
       <div class="msg" id="expMsg"></div>
     </div>
-    <div class="card">
+    <div class="card" id="resCard">
       <h3>Technician results</h3>
       <div class="small" style="line-height:1.9;margin-bottom:4px">Paste the message the technician sent you, or open the file he shared (Excel or JSON). Readings are merged without duplicates, and the technician name is kept with every reading.</div>
       <label>Paste the WhatsApp message</label>
@@ -528,6 +530,7 @@ nav .tab{font-size:13.5px;padding:12px 2px}
         <h3 style="margin-bottom:8px">Technicians</h3>
         <div id="techRows"></div>
         <div class="small techhint" id="techHint">A technician link opens the app on his phone with his name ready on the sign-in screen. He only types his code.</div>
+        <div class="small" id="techTok" style="margin-top:6px;line-height:1.8"></div>
         <div class="row" style="margin-top:8px">
           <div><input id="tName" type="text" placeholder="Technician name"></div>
           <div><input id="tCode" type="text" inputmode="numeric" placeholder="Code"></div>
@@ -539,7 +542,7 @@ nav .tab{font-size:13.5px;padding:12px 2px}
       </div>
       <div class="card" style="margin-top:12px;background:#f6fafd">
         <h3 style="margin-bottom:8px">GitHub upload</h3>
-        <div class="small" style="line-height:1.8">The token is stored on this device only. It is never written into the app, the backup file or the log file.</div>
+        <div class="small" style="line-height:1.8">The token is stored on this device, and never written into the log file or the backup. It is included in technician links and in the technician copy file so their readings upload by themselves.</div>
         <label>GitHub token</label>
         <input id="sGhTok" type="password" autocomplete="off" spellcheck="false" dir="ltr" style="text-align:left" placeholder="github_pat_...">
         <div class="row" style="margin-top:8px">
@@ -845,7 +848,7 @@ if(typeof window!=='undefined')window.XLSXREAD=api;
    Fugro — Cube Crushing (offline single file)
    v41 · build 2026-12-13 · all logic below runs with no network
    =========================================================== */
-var PKEY='pours_v4',CKEY='cfg_v4',VERSION='v51';
+var PKEY='pours_v4',CKEY='cfg_v4',VERSION='v52';
 var CFG={cube:150,unit:'kN',r7:0.75,first:50,step:100,perGroup:3,recips:'',admin:'+201022157509',rule:'custom',singleBoth:false,pin:'1234',mode:'tech',techStation:'',techCode:'1111',active:false,techName:'',techs:[],logMeta:null};
 var $=function(id){return document.getElementById(id)};
 function esc(s){return String(s===null||s===undefined?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
@@ -1157,6 +1160,40 @@ function techCard(it){
   h+='</div>';
   return h;
 }
+function sendBlockHtml(){
+  var nres=myReadCount();
+  if(!nres)return '';
+  var chan=(typeof resChan==='function')?resChan():'text';
+  var els=(typeof elementsWithReadings==='function')?elementsWithReadings():[];
+  var h='<div class="tsec" style="margin-top:14px">Send results \u2014 '+num(nres)+' '+(nres===1?'reading':'readings')+'</div>';
+  h+='<div class="row" style="gap:8px;margin-bottom:10px">'+
+     '<div><button class="'+(chan==='text'?'ok':'ghost')+' sm" id="chText">WhatsApp text</button></div>'+
+     '<div><button class="'+(chan==='xls'?'ok':'ghost')+' sm" id="chXls">Excel file</button></div></div>';
+  els.forEach(function(e,i){
+    h+='<div class="trow" style="align-items:center"><b>'+esc(e.name)+'</b><span class="kchip">'+e.n+'</span>'+
+       '<span class="act" data-send="'+i+'" role="button" tabindex="0" style="color:#003A70;font-weight:800;text-decoration:underline">Send</span></div>';
+  });
+  h+='<button class="ok" id="sendAll" style="margin-top:10px">Send everything \u2014 '+num(nres)+' readings</button>';
+  h+='<div class="small sendmode" id="sendMode"></div><div class="msg" id="resMsg"></div>';
+  return h;
+}
+function wireSend(box){
+  if($('chText'))$('chText').onclick=function(){CFG.resChan='text';saveC();renderTechHome()};
+  if($('chXls'))$('chXls').onclick=function(){CFG.resChan='xls';saveC();renderTechHome()};
+  if(box)box.querySelectorAll('[data-send]').forEach(function(sp){
+    sp.onclick=function(){
+      var e=(typeof elementsWithReadings==='function')?elementsWithReadings():[];
+      var it=e[+sp.dataset.send];
+      if(it)sendScoped(it.p.id);
+    };
+  });
+  if($('sendAll'))$('sendAll').onclick=function(){sendScoped(null)};
+  var sm=$('sendMode');
+  if(sm){
+    sm.textContent='Send one element from its row, or send everything at once. Text opens WhatsApp with the readings; Excel sends the file.';
+    sm.style.color='#0b6ea8';sm.style.fontWeight='700';
+  }
+}
 function renderTechHome(){
   var box=$('todayList');if(!box)return;
   var all=loadP().filter(function(p){return !p.hide});
@@ -1171,7 +1208,8 @@ function renderTechHome(){
   var items=techDue();
   if(!items.length){
     var nx=nextDueDate(all);
-    box.innerHTML='<div class="empty">'+'<svg class="eico" viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3.5" width="16" height="17" rx="2.5"/><path d="M9 3.5h6v3H9z"/><path d="M8 11h8M8 15h5"/></svg>'+'<b>Nothing due today ✔</b>'+(nx?('Next due: '+fmtDate(nx)):'No upcoming dates')+'</div>';
+    box.innerHTML='<div class="empty">'+'<svg class="eico" viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3.5" width="16" height="17" rx="2.5"/><path d="M9 3.5h6v3H9z"/><path d="M8 11h8M8 15h5"/></svg>'+'<b>Nothing due today ✔</b>'+(nx?('Next due: '+fmtDate(nx)):'No upcoming dates')+'</div>'+sendBlockHtml();
+    wireSend(box);
     return;
   }
   var done=items.filter(function(x){return x.done>=x.tot}),pend=items.filter(function(x){return x.done<x.tot});
@@ -1179,11 +1217,7 @@ function renderTechHome(){
   var h='<div class="tprog"><div class="tprog-bar"><i style="width:'+pct+'%"></i></div>'+
     '<div class="tprog-txt"><b>'+done.length+'</b> of <b>'+items.length+'</b> done today'+(CFG.techStation?(' · '+esc(CFG.techStation)):'')+'</div></div>';
   h+='<button class="ghost daybtn" id="btnDayIn">Import log from engineer</button>';
-  var nres=myReadCount();
-  if(nres)h+='<div class="tsec" style="margin-top:14px">Send my results \u2014 '+num(nres)+' '+(nres===1?'reading':'readings')+'</div>';
-  if(nres)h+='<button class="ok" id="sendResTxt" style="margin-bottom:8px">Send as WhatsApp text</button>';
-  if(nres)h+='<button class="ghost" id="sendResXls">Send as Excel file</button>';
-  if(nres)h+='<div class="small sendmode" id="sendMode"></div><div class="msg" id="resMsg"></div>';
+  h+=sendBlockHtml();
   if(pend.length)h+='<div class="tsec">Due today \u2014 '+pend.length+'</div>'+pend.map(techCard).join('');
   if(done.length)h+='<div class="tsec" style="margin-top:14px">Done — '+done.length+'</div>'+done.map(techCard).join('');
   box.innerHTML=h;
@@ -1193,13 +1227,7 @@ function renderTechHome(){
     if(b)b.onclick=go;else c.onclick=go;
   });
   if($('btnDayIn'))$('btnDayIn').onclick=function(){$('dayIn').click()};
-  var srt=$('sendResTxt');if(srt)srt.onclick=sendResultsText;
-  var srx=$('sendResXls');if(srx)srx.onclick=sendResultsXls;
-  var sm=$('sendMode');
-  if(sm){
-    sm.textContent='Text opens WhatsApp with the readings. Excel sends the file to WhatsApp.';
-    sm.style.color='#0b6ea8';sm.style.fontWeight='700';
-  }
+  wireSend(box);
 }
 function nextPendingItem(curId){
   var it=techDue().filter(function(x){return x.p.id!==curId&&x.done<x.tot});
@@ -1369,6 +1397,7 @@ function saveEntry(){
     $('entryMsg').textContent='';
     if(isAdmin()){toast('Saved '+any+(any===1?' reading':' readings')+' ✔','ok');renderToday();return}
     showSavedPanel(thisAge,ENTRY_AGE,p);
+    if(typeof resAutoPush==='function')resAutoPush();
   },220);
 }
 function showSavedPanel(n,age,p){
@@ -1377,10 +1406,13 @@ function showSavedPanel(n,age,p){
   $('entryLive').classList.add('hide');
   pnl.classList.remove('hide');
   var h='<div class="saved-ok"><div class="bigok">✔</div><b>Saved</b><span>'+n+(n===1?' reading':' readings')+' for pour '+esc(p.elName||p.elType||'')+' — '+age+' day</span></div>';
+  h+='<div class="small" id="pushLine" style="text-align:center;margin:6px 0 2px;min-height:18px"></div>';
+  h+='<button class="ghost" id="sendThisEl" style="margin-top:4px">Send this element</button>';
   if(nx)h+='<button class="ok" id="nextPourBtn">Next pour: '+esc(nx.p.elName||nx.p.elType||'—')+'</button>';
   else h+='<div class="small" style="text-align:center;margin:12px 0">All of today’s work is done ✔</div>';
   h+='<button class="ghost" id="backToList">Back to list</button>';
   pnl.innerHTML=h;
+  if($('sendThisEl'))$('sendThisEl').onclick=function(){sendScoped(p.id)};
   if(nx&&$('nextPourBtn'))$('nextPourBtn').onclick=function(){openEntry(nx.p.id,nx.age)};
   if($('backToList'))$('backToList').onclick=function(){
     pnl.classList.add('hide');$('entryLive').classList.remove('hide');
@@ -1396,6 +1428,7 @@ function refreshLists(){
   a.forEach(function(p){if(p.station)sts[p.station]=1;if(p.grade)grs[p.grade]=1;if(p.elType)tys[p.elType]=1});
   function fill(id,obj){var dl=$(id);if(!dl)return;dl.innerHTML='';Object.keys(obj).sort().forEach(function(k){var o=document.createElement('option');o.value=k;dl.appendChild(o)})}
   fill('stList',sts);fill('grList',grs);fill('tyList',tys);
+  if(typeof paintResWait==='function')paintResWait();
 }
 function openAdd(){
   $('addCard').classList.remove('hide');
@@ -2113,18 +2146,22 @@ function b64dec(s){
   }catch(e){return ''}
 }
 function techLink(t){
-  return location.href.split('#')[0]+'#t='+b64enc(JSON.stringify({n:String(t.name||''),c:String(t.code||'')}));
+  var o={n:String(t.name||''),c:String(t.code||'')};
+  var k=ghToken();
+  if(k)o.k=k;
+  return location.href.split('#')[0]+'#t='+b64enc(JSON.stringify(o));
 }
 function copyTechLink(t){
   var url=techLink(t);
   return copyTextAsync(url).then(function(ok){
     var m=$('tMsg');
-    if(m){m.className='msg '+(ok?'ok':'err');m.textContent=ok?('Link for '+t.name+' copied \u2014 it opens the app and signs him in'):'Copy not available'}
+    if(m){m.className='msg '+(ok?'ok':'err');m.textContent=ok?('Link for '+t.name+' copied \u2014 it opens the app, signs him in'+(ghToken()?', and carries your GitHub token so his readings come to you by themselves':'')):'Copy not available'}
     toast(ok?('Link for '+t.name+' copied'):'Copy not available',ok?'ok':'err');
     return ok;
   });
 }
 function renderTechs(){
+  if(typeof paintTechTok==='function')paintTechTok();
   var box=$('techRows');if(!box)return;
   var list=techList();
   box.innerHTML='';
@@ -2198,7 +2235,7 @@ function buildTechCopy(){
   busy(btn,true);
   try{
     var html='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
-    var cfg={techs:techList(),pin:CFG.pin,techCode:CFG.techCode,rule:CFG.rule,cube:CFG.cube,unit:CFG.unit,perGroup:CFG.perGroup,first:CFG.first,step:CFG.step,r7:CFG.r7,admin:CFG.admin,mode:'tech',active:false};
+    var cfg={techs:techList(),pin:CFG.pin,techCode:CFG.techCode,rule:CFG.rule,cube:CFG.cube,unit:CFG.unit,perGroup:CFG.perGroup,first:CFG.first,step:CFG.step,r7:CFG.r7,admin:CFG.admin,ghtok:ghToken(),mode:'tech',active:false};
     html=html.replace(/(<script id="preconfig" type="application\/json">)[\s\S]*?(<\/script>)/,function(m,a,b){return a+JSON.stringify(cfg)+b});
     var blob=new Blob([html],{type:'text/html'});
     var name='Crushing_App_Technicians.html';
@@ -2477,10 +2514,11 @@ function myReadCount(){
   });
   return n;
 }
-function buildResults(){
+function buildResults(onlyId){
+  if(onlyId&&typeof onlyId!=='string')onlyId=null;
   var me=myName();
   var out={kind:'crushing-results',v:1,tech:me||'technician',at:nowISO(),app:VERSION,pours:[]};
-  loadP().filter(function(p){return !p.hide}).forEach(function(p){
+  loadP().filter(function(p){return !p.hide&&(!onlyId||p.id===onlyId)}).forEach(function(p){
     var k7={},k28={},rm={},any=false;
     [7,28].forEach(function(age){
       var src=p['r'+age]||{},tgt=(age===7?k7:k28);
@@ -2544,8 +2582,8 @@ function techSummary(d){
   return t;
 }
 /* ---------------- v50: results travel as an Excel file ---------------- */
-function buildResultsFile(){
-  var d=buildResults();
+function buildResultsFile(onlyId){
+  var d=buildResults(onlyId);
   if(!d.pours||!d.pours.length)return null;
   var me=d.tech||'technician';
   var head=['Set','التاريخ','العنصر','النوع','الرتبة','العمر','المجموعة','مكعب','الوزن جم','الحمل '+CFG.unit,'الإجهاد MPa','الفني','المرجع'];
@@ -2579,9 +2617,9 @@ function buildResultsFile(){
   ]);
   return {buf:buf,cubes:cubes,pours:d.pours.length,name:'Crushing_Results_'+todayISO()+'.xlsx'};
 }
-function sendResultsXls(){
-  var btn=$('sendResBtn');
-  var f=buildResultsFile();
+function sendResultsXls(onlyId){
+  var btn=$('sendResBtn')||$('sendAll');
+  var f=buildResultsFile(onlyId);
   if(!f){toast('No readings to share','err');resMsg('No readings to share','err');return}
   var type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
   var blob=new Blob([f.buf],{type:type});
@@ -2693,8 +2731,8 @@ function numTxt(v,d){
   var s=fmt(v,d===undefined?1:d);
   return String(s).replace(/\.0+$/,'');
 }
-function buildResultsText(){
-  var d=buildResults();
+function buildResultsText(onlyId){
+  var d=buildResults(onlyId);
   if(!d.pours||!d.pours.length)return null;
   var me=d.tech||'technician';
   var lines=[],n=0,nc=0;
@@ -2737,9 +2775,9 @@ function parseResultsCode(txt){
   if(!d||!Array.isArray(d.pours)||!d.pours.length)return {ok:false,reason:'corrupt'};
   return {ok:true,d:d};
 }
-function sendResultsText(){
-  var btn=$('sendResTxt');
-  var m=buildResultsText();
+function sendResultsText(onlyId){
+  var btn=$('sendResTxt')||$('sendAll');
+  var m=buildResultsText(onlyId);
   if(!m){toast('No readings to share','err');resMsg('No readings to share','err');return}
   busy(btn,true);
   var to=adminNum();
@@ -2770,10 +2808,18 @@ function mergeResultsFile(d,stat){
   var a=loadP();
   var tech=String(d.tech||'technician').trim()||'technician';
   var at=d.at||nowISO();
+  if(!stat.tech||stat.tech==='the technician')stat.tech=tech;
+  if(!stat.same)stat.same=0;
+  if(!stat.diff)stat.diff=0;
   (d.pours||[]).forEach(function(r){
     var p=a.filter(function(x){return x.id===r.id})[0];
     if(!p&&r.pourNo)p=a.filter(function(x){return String(x.pourNo)===String(r.pourNo)&&x.date===r.date})[0];
-    if(!p){stat.missing++;return}
+    if(!p){
+      stat.missing++;
+      stat.missList=stat.missList||[];
+      stat.missList.push(String(r.pourNo||'?')+(r.date?(' · '+r.date):''));
+      return;
+    }
     var touched=false;
     [7,28].forEach(function(age){
       var src=r['r'+age]||{};
@@ -2788,9 +2834,18 @@ function mergeResultsFile(d,stat){
           if(!p['r'+age])p['r'+age]={};
           var tgt=p['r'+age][gi]=p['r'+age][gi]||[];
           var cur=tgt[i];
-          if(cur&&!isNaN(parseFloat(cur[1]))){stat.skipped++;continue}
-          tgt[i]=[(cell[0]===null||cell[0]===undefined)?'':cell[0],cell[1]];
+          var wNew=(cell[0]===null||cell[0]===undefined)?'':String(cell[0]);
           var m=(r.rm&&r.rm[age+'|'+g+'|'+i])||null;
+          if(cur&&!isNaN(parseFloat(cur[1]))){
+            if(String(cur[1])===String(cell[1])&&String(cur[0]===null||cur[0]===undefined?'':cur[0])===wNew){stat.same++;continue}
+            stat.diff++;
+            stat.conf=stat.conf||[];
+            stat.conf.push({pid:p.id||'',pno:String(p.pourNo||r.pourNo||''),date:String(p.date||r.date||''),
+              age:age,g:gi,i:i,cur:[String(cur[0]===null||cur[0]===undefined?'':cur[0]),String(cur[1])],
+              inc:[wNew,String(cell[1])],tech:String((m&&m.n)||tech),at:String((m&&m.t)||at)});
+            continue;
+          }
+          tgt[i]=[wNew,String(cell[1])];
           setReadingMeta(p,age,gi,i,(m&&m.n)||tech,(m&&m.t)||at);
           stat.added++;touched=true;
         }
@@ -2800,16 +2855,133 @@ function mergeResultsFile(d,stat){
   });
   saveP(a);
 }
+var PEND=null;
+function hEsc(s){return String(s===undefined||s===null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function rIso(s){return '\u2066'+String(s===undefined||s===null?'':s)+'\u2069'}
+function conflictPanel(stat,head){
+  var el=$('impResMsg');if(!el)return;
+  var tech=stat.confTech||'the technician';
+  var bits=[];
+  if(stat.added)bits.push(pl(stat.added,'reading')+' added');
+  if(stat.same)bits.push(pl(stat.same,'reading')+' already there, same values');
+  if(stat.diff)bits.push(pl(stat.diff,'reading')+' already there with different values');
+  var h='<div style="color:#0f2b46;font-weight:800">'+hEsc(head)+'</div>';
+  h+='<div style="color:#0f2b46;margin-top:3px">'+hEsc(bits.join(' \u00b7 '))+'</div>';
+  h+='<div style="color:#0f2b46;font-weight:800;margin-top:9px">Nothing was changed. Choose what to keep:</div>';
+  h+='<div style="max-height:210px;overflow:auto;margin-top:2px;color:#0f2b46">';
+  stat.conf.forEach(function(c){
+    h+='<div style="padding:6px 0;border-top:1px solid #dbe6f0;font-weight:400;font-size:13px">'+
+       hEsc('Pour '+c.pno+' · '+c.age+' d · Group '+c.g+' · Cube '+(c.i+1))+'<br>'+
+       'yours '+hEsc(c.cur[1]+' '+CFG.unit+' / '+c.cur[0]+' g')+' &nbsp;&rarr;&nbsp; '+
+       rIso(c.tech)+' '+hEsc(c.inc[1]+' '+CFG.unit+' / '+c.inc[0]+' g')+'</div>';
+  });
+  h+='</div>';
+  h+='<div class="row" style="margin-top:10px;gap:8px">'+
+     '<button class="ok" id="confRep">Replace with '+rIso(tech)+'&#39;s values</button>'+
+     '<button class="ghost" id="confKeep">Keep mine</button></div>';
+  el.className='msg';el.style.fontWeight='400';el.innerHTML=h;
+  if($('confRep'))$('confRep').onclick=function(){resolveConflicts(true)};
+  if($('confKeep'))$('confKeep').onclick=function(){resolveConflicts(false)};
+}
+function resolveConflicts(replace){
+  if(!PEND||!PEND.conf||!PEND.conf.length)return;
+  var a=loadP(),n=0,tech=PEND.confTech||'the technician';
+  PEND.conf.forEach(function(c){
+    var p=a.filter(function(x){return c.pid&&x.id===c.pid})[0]||
+          a.filter(function(x){return String(x.pourNo)===String(c.pno)&&String(x.date)===String(c.date)})[0];
+    if(!p)return;
+    if(!p['r'+c.age])p['r'+c.age]={};
+    var tgt=p['r'+c.age][c.g]=p['r'+c.age][c.g]||[];
+    tgt[c.i]=replace?c.inc:c.cur;
+    if(replace){setReadingMeta(p,c.age,c.g,c.i,c.tech,c.at);n++}
+  });
+  saveP(a);
+  var keptN=PEND.conf.length;
+  PEND=null;
+  resImpNote(replace?{at:nowISO(),tech:tech,replaced:n}:{at:nowISO(),tech:tech,kept:keptN});
+  var el=$('impResMsg');
+  if(el){
+    el.style.fontWeight='';
+    el.className='msg '+(replace?'ok':'');
+    el.textContent=replace?(n+' '+pl(n,'reading').replace(/^\d+ /,'')+' replaced with '+tech+"'s values \u2714"):'Kept your values \u2014 nothing changed';
+  }
+  toast(replace?(n+' replaced \u2714'):'Kept your values',replace?'ok':'ok');
+  renderToday();updateDiag();refreshLists();
+  if($('logList')&&!$('pgLog').classList.contains('hide'))logRefresh();
+}
+var MON3=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function impStamp(iso){
+  var d=new Date(String(iso||''));
+  if(isNaN(d.getTime()))return '';
+  return d.getDate()+' '+MON3[d.getMonth()]+' '+hhmm(d);
+}
+function paintResWait(){
+  var el=$('resWait');if(!el)return;
+  if(typeof isAdmin==='function'&&!isAdmin()){el.textContent='';return}
+  var tok=(typeof ghToken==='function')?ghToken():'';
+  var L=CFG.resLast,man=CFG.lastImp;
+  if(tok){
+    if(CFG.resErr==='auth'){el.innerHTML='<b>GitHub rejected the token.</b> Paste it again under Settings \u2192 GitHub upload.';return}
+    if(!L){
+      el.innerHTML='<b>No results yet.</b> The technician\u2019s readings arrive here by themselves the moment he saves.';
+      return;
+    }
+    var bits=[];
+    if(L.added)bits.push(pl(L.added,'reading')+' added');
+    if(L.diff)bits.push(pl(L.diff,'reading')+' differ from yours');
+    el.innerHTML='<b>Results:</b> '+rIso(L.tech)+' \u00b7 '+hEsc(impStamp(L.at))+(bits.length?(' \u00b7 '+hEsc(bits.join(' \u00b7 '))):'')+
+      (L.diff?' \u2014 tap Import technician results to choose':'');
+    return;
+  }
+  var tail='Add the GitHub token in Settings and results arrive by themselves.';
+  if(!man||!man.at){el.innerHTML='<b>No technician results yet.</b> '+tail;return}
+  var b2=[];
+  if(man.added)b2.push(pl(man.added,'reading')+' added');
+  if(man.replaced)b2.push(pl(man.replaced,'reading')+' replaced');
+  if(man.same)b2.push(pl(man.same,'reading')+' already there');
+  if(man.kept)b2.push(pl(man.kept,'reading')+' kept from your log');
+  el.innerHTML='<b>Last import:</b> '+hEsc(impStamp(man.at))+(man.tech?(' \u00b7 '+rIso(man.tech)):'')+
+    (b2.length?(' \u00b7 '+hEsc(b2.join(' \u00b7 '))):'')+'. '+tail;
+}
+function resImpNote(o){CFG.lastImp=o;saveC();paintResWait()}
 function resImportDone(stat,btn){
   if(btn)busy(btn,false);
-  var msg=(stat.kind==='message')?'Read the pasted message':('Read '+pl(stat.files||1,'file'));
-  if(stat.bad)msg+=' · '+pl(stat.bad,'unreadable file');
-  msg+=' · '+pl(stat.pours,'pour')+' updated · '+pl(stat.added,'reading')+' added';
-  if(stat.skipped)msg+=' · '+pl(stat.skipped,'reading')+' already present';
-  if(stat.missing)msg+=' · '+pl(stat.missing,'pour')+' not found in the log';
+  var tech=stat.tech||'the technician';
+  var src=(stat.kind==='message')?'Read the pasted message':('Read '+pl(stat.files||1,'file'));
+  var total=(stat.added||0)+(stat.same||0)+(stat.diff||0);
+  var head=src+' from '+rIso(tech)+(total?(' \u2014 '+pl(total,'reading')):'');
   var el=$('impResMsg');
-  if(el){el.className='msg '+(stat.added?'ok':'err');el.textContent=msg}
-  toast(stat.added?('Added '+pl(stat.added,'reading')+' from technicians ✔'):'No new readings',stat.added?'ok':'err');
+  if(stat.conf&&stat.conf.length){
+    stat.confTech=tech;
+    PEND={conf:stat.conf,confTech:tech};
+    conflictPanel(stat,head);
+    resImpNote({at:nowISO(),tech:tech,diff:stat.diff,added:stat.added,same:stat.same});
+    toast(pl(stat.diff,'reading')+' differ \u2014 choose replace or keep','err');
+    renderToday();updateDiag();refreshLists();
+    if($('logList')&&!$('pgLog').classList.contains('hide'))logRefresh();
+    return;
+  }
+  PEND=null;
+  var bits=[];
+  if(stat.added)bits.push(pl(stat.added,'reading')+' added');
+  if(stat.same)bits.push(pl(stat.same,'reading')+' already there, same values');
+  if(stat.bad)bits.push(pl(stat.bad,'unreadable file'));
+  if(stat.missing){
+    var ml=(stat.missList||[]).slice(0,3).join(', ');
+    bits.push(pl(stat.missing,'pour')+' not in the log'+(ml?(' ('+ml+')'):'')+' \u2014 import the pour list first');
+  }
+  if(!bits.length)bits.push('nothing to add');
+  var msg=head+' \u00b7 '+bits.join(' \u00b7 ');
+  if(el){
+    el.style.fontWeight='';
+    el.className='msg '+((stat.added||stat.same)?'ok':(stat.missing||stat.bad?'err':''));
+    el.textContent=msg;
+  }
+  resImpNote({at:nowISO(),tech:tech,added:stat.added,same:stat.same,diff:0});
+  var tt=stat.added?('Added '+pl(stat.added,'reading')+' from technicians \u2714')
+        :(stat.missing&&!stat.same?'No matching pour in the log'
+        :(stat.same?'Nothing new \u2014 '+pl(stat.same,'reading')+' already there':'Nothing imported'));
+  toast(tt,(stat.added||stat.same)?'ok':'err');
   renderToday();updateDiag();refreshLists();
   if($('logList')&&!$('pgLog').classList.contains('hide'))logRefresh();
 }
@@ -3142,13 +3314,198 @@ function importLogFile2(file){
   fr.onerror=function(){busy(btn,false);dayMsg('Could not read the file','err');toast('Could not read the file','err')};
   fr.readAsText(file);
 }
+
+/* ================= v52: technician results sync through GitHub ================= */
+var RESQKEY='resq_v52',RES_TIMER=null,RES_BUSY=false,RES_VIS=false;
+function resPath(tech){return 'results/'+encodeURIComponent(String(tech||'technician').trim().replace(/\s+/g,'_'))+'.json'}
+function resQueueGet(){try{var s=STORE.get(RESQKEY);if(!s)return null;var o=JSON.parse(s);return (o&&o.payload)?o:null}catch(e){return null}}
+function resQueueSet(o){try{return STORE.set(RESQKEY,JSON.stringify(o))}catch(e){return false}}
+function resQueueClear(){try{STORE.set(RESQKEY,'')}catch(e){}}
+function ghHdr(tok){return {'Authorization':'Bearer '+tok,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'}}
+function ghUrl(path){return 'https://api.github.com/repos/'+GH.owner+'/'+GH.repo+'/'+path}
+
+/* ---- technician side: push his results after every save ---- */
+function resPush(cb){
+  var tok=ghToken();
+  if(!tok){cb&&cb({code:'notoken'});return}
+  var d=buildResults();
+  if(!d.pours||!d.pours.length){cb&&cb({code:'empty'});return}
+  var api=ghUrl('contents/'+resPath(d.tech));
+  var payload={message:'Results '+d.tech+' \u00b7 '+todayISO()+' '+hhmm(new Date()),content:b64std(JSON.stringify(d))};
+  ghPut(api,ghHdr(tok),payload,1).then(function(){
+    resQueueClear();
+    cb&&cb(null,d);
+  },function(e){
+    resQueueSet({at:nowISO(),tech:d.tech,payload:d});
+    cb&&cb(e||{code:'net'},d);
+  });
+}
+function resPushLine(txt,kind){
+  var el=$('pushLine');
+  if(el){el.className='small '+(kind==='ok'?'':'');el.style.color=kind==='err'?'#b3261e':(kind==='ok'?'#0f7a34':'');el.textContent=txt}
+}
+function resAutoPush(){
+  if(isAdmin())return;
+  var q=resQueueGet();
+  resPushLine(q?'Sending to the engineer\u2026':'Sending to the engineer\u2026','');
+  resPush(function(e){
+    if(e){
+      resPushLine(e.code==='notoken'?'Saved on this phone. Automatic sending is off on this copy.':'Saved on this phone \u2014 it will be sent when there is internet.','err');
+    }else{
+      resPushLine('Sent to the engineer \u2714','ok');
+    }
+  });
+}
+function resFlush(){
+  if(isAdmin())return;
+  var q=resQueueGet();
+  if(!q)return;
+  if(!ghToken())return;
+  resPush(function(e){
+    if(e)resPushLine('Still waiting for internet \u2014 the readings are saved on this phone.','err');
+    else{resPushLine('Sent to the engineer \u2714','ok');toast('Results sent to the engineer \u2714','ok')}
+  });
+}
+
+/* ---- admin side: pull every results/*.json and merge ---- */
+function resPull(cb){
+  var tok=ghToken();
+  if(!tok){cb&&cb({code:'notoken'});return}
+  ghCall(ghUrl('contents/results'),{headers:ghHdr(tok),cache:'no-store'},20000).then(function(r){
+    if(r.status===404)return [];
+    if(r.status===401)throw {code:'auth'};
+    if(r.status===403)throw {code:'perm'};
+    if(!r.ok)throw {code:'status',status:r.status};
+    return r.json();
+  }).then(function(list){
+    if(!Array.isArray(list))return [];
+    var files=list.filter(function(f){return f&&/\.json$/i.test(String(f.name||''))}).slice(0,40);
+    var out=[];
+    return files.reduce(function(chain,f){
+      return chain.then(function(){
+        return ghCall(f.url,{headers:ghHdr(tok),cache:'no-store'},20000).then(function(r){return r.ok?r.json():null}).then(function(j){
+          if(!j||!j.content)return;
+          var raw='';
+          try{
+            var bin=atob(String(j.content).replace(/\s/g,'')),u=new Uint8Array(bin.length);
+            for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+            raw=new TextDecoder().decode(u);
+          }catch(e){return}
+          var d=null;
+          try{d=JSON.parse(raw)}catch(e){return}
+          if(d&&d.pours&&d.pours.length)out.push(d);
+        });
+      });
+    },Promise.resolve()).then(function(){return out});
+  }).then(function(docs){cb&&cb(null,docs)}).catch(function(e){cb&&cb(e)});
+}
+function resApplyDocs(docs){
+  var seen=CFG.resSeen||{},last=null,totalAdd=0,totalDiff=0;
+  (docs||[]).forEach(function(d){
+    if(!d||!d.pours||!d.pours.length)return;
+    var tech=String(d.tech||'technician').trim()||'technician';
+    var at=String(d.at||'');
+    if(seen[tech]&&at&&seen[tech]>=at)return;
+    var stat={pours:0,added:0,skipped:0,missing:0,files:1,bad:0,same:0,diff:0,tech:tech};
+    mergeResultsFile(d,stat);
+    seen[tech]=at||nowISO();
+    totalAdd+=stat.added;totalDiff+=stat.diff;
+    last={tech:tech,at:at||nowISO(),added:stat.added,diff:stat.diff,same:stat.same,missing:stat.missing};
+  });
+  CFG.resSeen=seen;
+  if(last){
+    CFG.resLast={tech:last.tech,at:last.at,added:last.added,diff:last.diff};
+    saveC();
+    if(last.added){
+      toast('New results from '+last.tech+' \u2014 '+pl(last.added,'reading')+' \u2714','ok');
+      renderToday();refreshLists();
+      if($('logList')&&!$('pgLog').classList.contains('hide'))logRefresh();
+    }
+  }
+  paintResWait();
+  return {added:totalAdd,diff:totalDiff};
+}
+function resSyncTick(force){
+  if(typeof isAdmin==='function'&&!isAdmin())return;
+  if(RES_BUSY)return;
+  if(!ghToken()){paintResWait();return}
+  var pg=$('pgToday');
+  if(!force&&pg&&pg.classList.contains('hide'))return;
+  RES_BUSY=true;
+  resPull(function(e,docs){
+    RES_BUSY=false;
+    if(e){
+      if(e.code==='auth'||e.code==='perm'){CFG.resErr=e.code;saveC();paintResWait()}
+      return;
+    }
+    if(CFG.resErr){delete CFG.resErr;saveC()}
+    resApplyDocs(docs||[]);
+  });
+}
+function resSyncStart(){
+  if(typeof isAdmin==='function'&&!isAdmin())return;
+  if(RES_TIMER)clearInterval(RES_TIMER);
+  RES_TIMER=setInterval(function(){resSyncTick(false)},30000);
+  if(!RES_VIS){
+    RES_VIS=true;
+    document.addEventListener('visibilitychange',function(){if(!document.hidden)resSyncTick(true)});
+    window.addEventListener('online',function(){resSyncTick(true)});
+  }
+  resSyncTick(true);
+}
+function paintTechTok(){
+  var el=$('techTok');if(!el)return;
+  if(ghToken()){
+    el.innerHTML='Each technician link carries your GitHub token, so his readings reach you with no import step. Anyone who has the link can write to the repo \u2014 send it to technicians only.';
+  }else{
+    el.innerHTML='No GitHub token on this device yet. Add one under GitHub upload below to switch on automatic results.';
+  }
+}
+
+/* ---------------- v52: send one element or everything ---------------- */
+function elementsWithReadings(){
+  var me=myName(),out=[];
+  loadP().filter(function(p){return !p.hide}).forEach(function(p){
+    var n=0;
+    [7,28].forEach(function(age){
+      var src=p['r'+age]||{};
+      for(var g in src){(src[g]||[]).forEach(function(r,i){
+        if(!r||isNaN(parseFloat(r[1])))return;
+        var m=readingMeta(p,age,+g,i);
+        if(m&&m.n&&me&&m.n!==me)return;
+        n++;
+      })}
+    });
+    if(n)out.push({p:p,n:n,name:(p.elName||p.elType||'\u2014')+(p.pourNo?(' \u00b7 '+p.pourNo):'')});
+  });
+  return out;
+}
+function resChan(){return CFG.resChan==='xls'?'xls':'text'}
+function sendScoped(pid){
+  if(pid&&typeof pid!=='string')pid=null;
+  if(resChan()==='xls')sendResultsXls(pid);else sendResultsText(pid);
+}
+
+/* ---------------- v52: first run sends everything already recorded ---------------- */
+function resFirstRun(){
+  if(typeof isAdmin==='function'&&isAdmin())return;
+  if(CFG.resPushed==='v52')return;
+  if(!ghToken())return;
+  if(!myReadCount()){CFG.resPushed='v52';saveC();return}
+  resPush(function(e){
+    if(!e){
+      CFG.resPushed='v52';saveC();
+      toast('Your earlier readings were sent to the engineer \u2714','ok');
+    }
+  });
+}
 /* ---------------- tabs ---------------- */
 function switchTab(pid){
   document.querySelectorAll('.tab').forEach(function(x){x.classList.toggle('on',x.dataset.p===pid)});
   document.querySelectorAll('.page').forEach(function(x){x.classList.add('hide')});
   var pg=$(pid);if(pg)pg.classList.remove('hide');
   if(pid==='pgExp'){renderWaButtons();expMsg('')}
-  if(pid==='pgToday')refreshLists();
+  if(pid==='pgToday'){refreshLists();if(typeof resSyncTick==='function')resSyncTick(false)}
   if(pid==='pgSet'){updateDiag();renderSettings();renderTechs()}
   if(pid==='pgLog')logRefresh();
   window.scrollTo(0,0);
@@ -3274,6 +3631,7 @@ function applyTechLink(){
     if(typeof renderTechs==='function')renderTechs();
     LINK_NAME=name;
   }
+  if(d.k&&typeof ghStore==='function'){ghStore(String(d.k))}
   try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
 }
 function applyPreconfig(){
@@ -3286,6 +3644,7 @@ function applyPreconfig(){
     if(STORE.get(CKEY))return;
     for(var k in d){if(d[k]!==undefined&&d[k]!==null)CFG[k]=d[k]}
     if(d.techs)CFG.techs=d.techs;
+    if(d.ghtok&&typeof ghStore==='function')ghStore(String(d.ghtok));
     saveC();
   }catch(e){}
 }
@@ -3370,6 +3729,16 @@ function init(){
     e.target.value='';
   });
   if($('impResBtn'))$('impResBtn').onclick=function(){$('impResIn').click()};
+  if($('ghSaveBtn')){var _g=$('ghSaveBtn');var _old=_g.onclick;_g.addEventListener('click',function(){setTimeout(function(){paintTechTok();paintResWait();if(isAdmin())resSyncTick(true)},120)})}
+  if($('btnImpRes'))$('btnImpRes').onclick=function(){
+    switchTab('pgExp');
+    setTimeout(function(){
+      var c=$('resCard');
+      if(c&&c.scrollIntoView)c.scrollIntoView({behavior:'smooth',block:'start'});
+      var b=$('impResIn');
+      if(c){c.style.transition='box-shadow .3s';c.style.boxShadow='0 0 0 3px #7fb2e5';setTimeout(function(){c.style.boxShadow=''},1400)}
+    },60);
+  };
   if($('pasteResBtn'))$('pasteResBtn').onclick=importResultsText;
   if($('impResIn'))$('impResIn').addEventListener('change',function(e){
     var fs=e.target.files;
@@ -3406,6 +3775,8 @@ function init(){
   syncLog();
   applyMode();
   checkGate();
+  paintResWait();
+  if(typeof isAdmin==='function'&&isAdmin())resSyncStart();else{resFlush();if(typeof resFirstRun==='function')resFirstRun()}
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 
