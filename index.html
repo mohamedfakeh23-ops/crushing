@@ -309,6 +309,10 @@ nav .tab{font-size:13.5px;padding:12px 2px}
 .sharemode,.sendmode{display:block;text-align:center;font-size:12.5px;line-height:1.7;margin:2px 0 10px;color:#0b6ea8}
 
 .techhint{display:block;margin:8px 0 2px;color:#5b7286}
+
+/* v48 auto sync line */
+.syncline{display:block;background:#eaf4fb;border:1px solid #cfe4f3;color:#0b5c88;border-radius:10px;padding:8px 12px;margin:0 0 10px;font-weight:700;font-size:12.5px;text-align:center;line-height:1.6}
+.syncline.hide{display:none}
 </style>
 </head>
 <body>
@@ -344,12 +348,17 @@ nav .tab{font-size:13.5px;padding:12px 2px}
 <script id="preconfig" type="application/json">null</script>
 <main>
   <div class="page" id="pgToday">
+    <div class="small syncline hide" id="syncLine"></div>
     <div class="stats" id="statsBox"></div>
     <div class="grid2" id="adminActions">
       <button id="btnAdd">＋ New pour</button>
       <button class="ghost" id="btnLog">Import log</button>
+      <button class="ghost" id="btnDay" style="grid-column:1/-1">Upload log to GitHub</button>
+      <div class="small sendmode" id="dayMode" style="grid-column:1/-1">Sends pours.json to the repo with the token saved in Settings. The technician app picks it up when he next opens his link.</div>
     </div>
     <input type="file" id="logIn" accept=".xlsx,.xlsm" class="hide">
+    <input type="file" id="dayIn" accept=".json,application/json" class="hide">
+    <div class="msg" id="dayMsg"></div>
     <div class="msg" id="logMsg"></div>
 
     <div class="card hide" id="addCard">
@@ -420,7 +429,7 @@ nav .tab{font-size:13.5px;padding:12px 2px}
       <div class="credit">
         <div class="credit-name">Designed & developed by Eng. Mohamed Fakeh</div>
         <div class="credit-meta">Fugro Laboratory · Concrete Testing</div>
-        <div class="credit-meta"><span id="ver">v45</span> · <span id="buildDate">13 Dec 2026</span></div>
+        <div class="credit-meta"><span id="ver">v49</span> · <span id="buildDate">13 Dec 2026</span></div>
       </div>
       <div class="footline" style="margin-top:10px"><span id="techBadge" class="badge">technician</span> · <span id="modeLink" class="modelink">Admin sign-in</span></div>
     </div>
@@ -523,6 +532,18 @@ nav .tab{font-size:13.5px;padding:12px 2px}
         <button class="ghost sm" id="tAll" style="margin-top:6px">Copy all technician links</button>
         <button class="ok sm" id="tCopy" style="margin-top:6px">Create technician copy</button>
         <div class="msg" id="tMsg"></div>
+      </div>
+      <div class="card" style="margin-top:12px;background:#f6fafd">
+        <h3 style="margin-bottom:8px">GitHub upload</h3>
+        <div class="small" style="line-height:1.8">The token is stored on this device only. It is never written into the app, the backup file or the log file.</div>
+        <label>GitHub token</label>
+        <input id="sGhTok" type="password" autocomplete="off" spellcheck="false" dir="ltr" style="text-align:left" placeholder="github_pat_...">
+        <div class="row" style="margin-top:8px">
+          <div><button class="ok sm" id="ghSaveBtn">Save token</button></div>
+          <div><button class="ghost sm" id="ghDelBtn">Remove</button></div>
+        </div>
+        <div class="msg" id="ghMsg"></div>
+        <div class="small" style="line-height:1.8">Repo: mohamedfakeh23-ops/crushing &middot; file: pours.json</div>
       </div>
       <div class="msg" id="setMsg"></div>
       <button class="ghost" id="bkBtn">Backup (JSON file)</button>
@@ -761,7 +782,7 @@ if(typeof window!=='undefined')window.XLSXREAD=api;
    Fugro — Cube Crushing (offline single file)
    v41 · build 2026-12-13 · all logic below runs with no network
    =========================================================== */
-var PKEY='pours_v4',CKEY='cfg_v4',VERSION='v45';
+var PKEY='pours_v4',CKEY='cfg_v4',VERSION='v49';
 var CFG={cube:150,unit:'kN',r7:0.75,first:50,step:100,perGroup:3,recips:'',admin:'+201022157509',rule:'custom',singleBoth:false,pin:'1234',mode:'tech',techStation:'',techCode:'1111',active:false,techName:'',techs:[],logMeta:null};
 var $=function(id){return document.getElementById(id)};
 function esc(s){return String(s===null||s===undefined?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
@@ -1079,7 +1100,9 @@ function renderTechHome(){
   var sb=$('statsBox');if(sb){sb.innerHTML='';sb.classList.add('hide')}
   var dc=$('todayCount');if(dc)dc.textContent=fmtDate(todayISO());
   if(!all.length){
-    box.innerHTML='<div class="empty">'+'<svg class="eico" viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3.5" width="16" height="17" rx="2.5"/><path d="M9 3.5h6v3H9z"/><path d="M8 11h8M8 15h5"/></svg>'+'<b>No pours loaded</b>Wait for the engineer to load today’s pours on this device.</div>';
+    box.innerHTML='<div class="empty">'+'<svg class="eico" viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3.5" width="16" height="17" rx="2.5"/><path d="M9 3.5h6v3H9z"/><path d="M8 11h8M8 15h5"/></svg>'+'<b>No pours loaded</b>Tap Import log from engineer and open the file the engineer sent you.</div>'+
+      '<button class="ghost daybtn" id="btnDayIn">Import log from engineer</button>';
+    if($('btnDayIn'))$('btnDayIn').onclick=function(){$('dayIn').click()};
     return;
   }
   var items=techDue();
@@ -1092,6 +1115,7 @@ function renderTechHome(){
   var pct=Math.round(done.length/items.length*100);
   var h='<div class="tprog"><div class="tprog-bar"><i style="width:'+pct+'%"></i></div>'+
     '<div class="tprog-txt"><b>'+done.length+'</b> of <b>'+items.length+'</b> done today'+(CFG.techStation?(' · '+esc(CFG.techStation)):'')+'</div></div>';
+  h+='<button class="ghost daybtn" id="btnDayIn">Import log from engineer</button>';
   var nres=myReadCount();
   if(nres)h+='<button class="ghost sendres" id="sendResBtn">Send my results ('+num(nres)+' '+(nres===1?'reading':(nres<=10?'readings':'reading'))+')</button><div class="small sendmode" id="sendMode"></div>';
   if(pend.length)h+='<div class="tsec">Due today \u2014 '+pend.length+'</div>'+pend.map(techCard).join('');
@@ -1102,6 +1126,7 @@ function renderTechHome(){
     var go=function(){openEntry(c.dataset.id,+c.dataset.age)};
     if(b)b.onclick=go;else c.onclick=go;
   });
+  if($('btnDayIn'))$('btnDayIn').onclick=function(){$('dayIn').click()};
   var sr=$('sendResBtn');if(sr)sr.onclick=sendResults;
   if($('sendMode'))waModeLine($('sendMode'));
 }
@@ -1853,7 +1878,9 @@ function renderSettings(){
   $('sTechCode').value=CFG.techCode||'1111';
   $('sRule').value=CFG.rule||'custom';
   $('sAdmin').value=CFG.admin||'';
+  if($('sGhTok'))$('sGhTok').value='';
   updateRuleHint();
+  ghState();
 }
 function updateDiag(){
   var el=$('diag');if(!el)return;
@@ -2468,6 +2495,241 @@ function paintMeta(){
     }else{el.textContent='';el.title='';el.style.display='none'}
   });
 }
+
+
+/* ================= v47: one hand-off of the whole log ================= */
+function dayList(){
+  var t=todayISO(),u=dueOn(t),seen={},out=[];
+  function add(p,age){
+    if(!seen[p.id]){seen[p.id]={p:p,ages:[]};out.push(seen[p.id])}
+    if(seen[p.id].ages.indexOf(age)<0)seen[p.id].ages.push(age);
+  }
+  u.d7.forEach(function(p){add(p,7)});
+  u.d28.forEach(function(p){add(p,28)});
+  return out;
+}
+function buildLogFile(){
+  var all=loadP().filter(function(p){return !p.hide});
+  var pours=all.map(function(p){
+    var o={id:p.id};
+    if(p.pourNo)o.pourNo=String(p.pourNo);
+    if(p.date)o.date=p.date;
+    if(p.station)o.station=p.station;
+    if(p.elType)o.elType=p.elType;
+    if(p.elName)o.elName=p.elName;
+    if(p.grade)o.grade=p.grade;
+    if(p.qty!==undefined&&p.qty!==null&&p.qty!=='')o.qty=p.qty;
+    if(p.groups)o.groups=p.groups;
+    return o;
+  });
+  var dates=all.map(function(p){return p.date}).filter(function(d){return !!d}).sort();
+  return {kind:'crushing-log',v:1,at:nowISO(),
+    n:pours.length,
+    from:dates.length?dates[0]:'',
+    to:dates.length?dates[dates.length-1]:'',
+    pours:pours,
+    cfg:{cube:CFG.cube,unit:CFG.unit,perGroup:CFG.perGroup,r7:CFG.r7,rule:CFG.rule,first:CFG.first,step:CFG.step}};
+}
+function dayMsg(t,kind){
+  var el=$('dayMsg');if(!el)return;
+  el.textContent=t||'';
+  el.className='msg'+(kind==='err'?' err':kind==='ok'?' ok':'');
+}
+/* ================= v49: publish the log straight to GitHub ================= */
+var GH={owner:'mohamedfakeh23-ops',repo:'crushing',path:'pours.json'};
+var GHKEY='ghtok_v49';
+function ghToken(){try{return String(STORE.get(GHKEY)||'')}catch(e){return ''}}
+function ghStore(t){try{return STORE.set(GHKEY,String(t||''))}catch(e){return false}}
+function ghState(){
+  var el=$('ghMsg');if(!el)return;
+  var t=ghToken();
+  if(!t){el.className='msg';el.textContent='No token on this device. Upload log to GitHub stays off until you paste one.';return}
+  el.className='msg ok';
+  el.textContent='Token saved '+(STORE.ok?'on this device':'in memory only (storage is blocked in this opening mode)')+' \u00b7 ends '+t.slice(-4);
+}
+function ghSaveToken(){
+  var el=$('sGhTok'),m=$('ghMsg');if(!el)return;
+  var v=String(el.value||'').trim();
+  if(!v){if(m){m.className='msg err';m.textContent='Paste the token first'}return}
+  if(v.length<20||/\s/.test(v)){if(m){m.className='msg err';m.textContent='That does not look like a GitHub token \u2014 copy it again from GitHub'}return}
+  var ok=ghStore(v);
+  el.value='';
+  ghState();
+  if(!ok&&m){m.className='msg err';m.textContent='Storage is blocked in this opening mode \u2014 the token is kept until the page closes only'}
+  toast('GitHub token saved \u2714','ok');
+}
+function ghDelToken(){
+  ghStore('');
+  var el=$('sGhTok');if(el)el.value='';
+  ghState();
+  toast('Token removed from this device','ok');
+}
+function b64std(s){
+  var b=new TextEncoder().encode(String(s)),bin='';
+  for(var i=0;i<b.length;i++)bin+=String.fromCharCode(b[i]);
+  return btoa(bin);
+}
+function ghCall(url,opt,ms){
+  var ctrl=null;try{ctrl=new AbortController()}catch(e){}
+  var o=opt||{};
+  if(ctrl)o.signal=ctrl.signal;
+  var timer=setTimeout(function(){try{if(ctrl)ctrl.abort()}catch(e){}},ms||20000);
+  return fetch(url,o).then(function(r){clearTimeout(timer);return r},function(e){clearTimeout(timer);throw {code:'net'}});
+}
+function ghErr(e){
+  var c=(e&&e.code)||'';
+  if(c==='net')return 'No internet, or GitHub did not answer \u2014 the log was not uploaded. The technician app keeps the last uploaded log.';
+  if(c==='auth')return 'GitHub rejected the token. Check that it was copied in full and has not expired, then paste it again in Settings.';
+  if(c==='perm')return 'This token cannot write to the repo. It needs Contents: Read and write on '+GH.owner+'/'+GH.repo+'.';
+  if(c==='nf')return 'The token cannot see '+GH.owner+'/'+GH.repo+'. Check the repository selection when you created it.';
+  if(c==='conflict')return 'GitHub changed the file at the same moment. Press Upload log to GitHub again.';
+  if(c==='status')return 'GitHub refused the upload (HTTP '+((e&&e.status)||'?')+').';
+  return 'Upload failed.';
+}
+function ghPut(api,hdr,payload,left){
+  return ghCall(api,{method:'GET',headers:hdr,cache:'no-store'},20000).then(function(r){
+    if(r.status===401)throw {code:'auth'};
+    if(r.status===403)throw {code:'perm'};
+    if(r.status===404)return null;
+    if(!r.ok)throw {code:'status',status:r.status};
+    return r.json();
+  }).then(function(cur){
+    var body={message:payload.message,content:payload.content};
+    if(cur&&cur.sha)body.sha=cur.sha;
+    var h2={};for(var k in hdr)h2[k]=hdr[k];
+    h2['Content-Type']='application/json';
+    return ghCall(api,{method:'PUT',headers:h2,body:JSON.stringify(body)},40000);
+  }).then(function(r){
+    if(r.status===401)throw {code:'auth'};
+    if(r.status===403)throw {code:'perm'};
+    if(r.status===404)throw {code:'nf'};
+    if(r.status===409){if(left>0)return ghPut(api,hdr,payload,left-1);throw {code:'conflict'}}
+    if(!r.ok)throw {code:'status',status:r.status};
+    return r.json();
+  });
+}
+function ghPush(){
+  var btn=$('btnDay');
+  var d=buildLogFile();
+  if(!d.pours.length){dayMsg('No pours to upload','err');toast('No pours to upload','err');return}
+  var tok=ghToken();
+  if(!tok){dayMsg('No GitHub token on this device. Settings \u2192 GitHub upload \u2192 paste the token.','err');toast('No GitHub token saved','err');return}
+  busy(btn,true);
+  dayMsg('Uploading to GitHub\u2026','');
+  var api='https://api.github.com/repos/'+GH.owner+'/'+GH.repo+'/contents/'+GH.path;
+  var hdr={'Authorization':'Bearer '+tok,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};
+  var msg='Log '+(d.from&&d.to?(d.from+' to '+d.to):todayISO())+' \u00b7 '+d.pours.length+' pours';
+  ghPut(api,hdr,{message:msg,content:b64std(JSON.stringify(d))},1).then(function(j){
+    busy(btn,false);
+    var sha=j&&j.commit&&j.commit.sha?String(j.commit.sha).slice(0,7):'';
+    var m='Uploaded to GitHub \u2714 '+num(d.pours.length)+' pours'+(d.from&&d.to?(' \u00b7 '+d.from+' to '+d.to):'')+(sha?(' \u00b7 '+sha):'');
+    dayMsg(m,'ok');
+    toast('Log uploaded to GitHub \u2714','ok');
+    CFG.logSync={from:d.from||'',to:d.to||'',n:d.pours.length,at:nowISO()};
+    saveC();syncLine();
+  },function(e){
+    busy(btn,false);
+    dayMsg(ghErr(e),'err');
+    toast('Upload failed','err');
+  });
+}
+function syncLine(){
+  var el=$('syncLine');if(!el)return;
+  var s=CFG.logSync;
+  if(!s||!s.n){el.classList.add('hide');el.textContent='';return}
+  var txt='Log updated: ';
+  if(s.from&&s.to)txt+=s.from+' to '+s.to+' \u00b7 ';
+  txt+=num(s.n)+' pours';
+  el.textContent=txt;
+  el.classList.remove('hide');
+}
+function syncLog(){
+  if(!/^https?:$/.test(location.protocol))return;
+  var done=false,ctrl=null;
+  var timer=setTimeout(function(){
+    if(done)return;done=true;
+    try{if(ctrl)ctrl.abort()}catch(e){}
+  },5000);
+  try{ctrl=new AbortController()}catch(e){ctrl=null}
+  var url='./pours.json?t='+Date.now();
+  var opt={cache:'no-store'};
+  if(ctrl)opt.signal=ctrl.signal;
+  var req;
+  try{req=fetch(url,opt)}catch(e){clearTimeout(timer);return}
+  if(!req||!req.then){clearTimeout(timer);return}
+  req.then(function(r){
+    if(!r||!r.ok)throw new Error('http');
+    return r.json();
+  }).then(function(d){
+    if(done)return;
+    done=true;clearTimeout(timer);
+    if(!d||!d.pours||!d.pours.length)return;
+    var st=mergeLog(d);
+    CFG.logSync={from:st.from||d.from||'',to:st.to||d.to||'',n:d.pours.length,at:nowISO()};
+    saveC();
+    syncLine();
+    refreshLists();renderToday();
+  }).catch(function(){
+    if(done)return;
+    done=true;clearTimeout(timer);
+  });
+}
+function mergeLog(d){
+  var a=loadP(),added=0,upd=0,from='',to='';
+  (d&&d.pours||[]).forEach(function(x){
+    if(!x)return;
+    if(x.date){if(!from||x.date<from)from=x.date;if(!to||x.date>to)to=x.date}
+    var hit=null;
+    if(x.id)hit=a.filter(function(p){return p.id===x.id})[0]||null;
+    if(!hit&&x.pourNo)hit=a.filter(function(p){return String(p.pourNo||'')===String(x.pourNo)&&String(p.date||'')===String(x.date||'')})[0]||null;
+    if(hit){
+      hit.pourNo=x.pourNo||hit.pourNo;hit.date=x.date||hit.date;hit.station=x.station||hit.station;
+      hit.elName=x.elName||hit.elName;hit.elType=x.elType||hit.elType;hit.grade=x.grade||hit.grade;
+      if(x.qty!==undefined&&x.qty!==null)hit.qty=x.qty;
+      if(x.groups)hit.groups=x.groups;
+      if(!hit.r7)hit.r7={};if(!hit.r28)hit.r28={};
+      upd++;
+    }else{
+      a.push({id:x.id||('p'+Date.now()+Math.floor(Math.random()*10000)),pourNo:x.pourNo||'',date:x.date,
+        station:x.station||'',elType:x.elType||'',elName:x.elName||'',grade:x.grade||'',
+        qty:x.qty||0,groups:x.groups||1,trial:false,r7:{},r28:{},rm:{}});
+      added++;
+    }
+  });
+  if(d&&d.cfg){
+    ['cube','unit','perGroup','r7','rule','first','step'].forEach(function(k){
+      if(d.cfg[k]!==undefined&&d.cfg[k]!==null)CFG[k]=d.cfg[k];
+    });
+    saveC();
+  }
+  saveP(a);
+  return {added:added,upd:upd,from:from,to:to};
+}
+function importLogFile2(file){
+  var btn=$('btnDayIn');
+  busy(btn,true);
+  var fr=new FileReader();
+  fr.onload=function(){
+    busy(btn,false);
+    var d=null;
+    try{d=JSON.parse(String(fr.result||''))}catch(e){}
+    if(!d||!d.pours||!d.pours.length){
+      dayMsg('That file has no pours in it','err');
+      toast('Invalid file','err');
+      return;
+    }
+    var st=mergeLog(d);
+    var m=num(d.pours.length)+' pours imported';
+    if(st.from&&st.to)m+=' \u00b7 '+st.from+' to '+st.to;
+    dayMsg(m,'ok');
+    toast(m,'ok');
+    refreshLists();renderToday();updateDiag();
+    var t=document.querySelector('.tab[data-p="pgToday"]');if(t)t.click();
+    window.scrollTo(0,0);
+  };
+  fr.onerror=function(){busy(btn,false);dayMsg('Could not read the file','err');toast('Could not read the file','err')};
+  fr.readAsText(file);
+}
 /* ---------------- tabs ---------------- */
 function switchTab(pid){
   document.querySelectorAll('.tab').forEach(function(x){x.classList.toggle('on',x.dataset.p===pid)});
@@ -2687,6 +2949,14 @@ function init(){
   document.querySelectorAll('input[name=rg]').forEach(function(r){
     r.onchange=function(){EXP_RANGE=r.value;expMsg('');renderWaButtons()};
   });
+  if($('btnDay'))$('btnDay').onclick=ghPush;
+  if($('ghSaveBtn'))$('ghSaveBtn').onclick=ghSaveToken;
+  if($('ghDelBtn'))$('ghDelBtn').onclick=ghDelToken;
+  if($('dayIn'))$('dayIn').addEventListener('change',function(e){
+    var f=e.target.files&&e.target.files[0];
+    if(f)importLogFile2(f);
+    e.target.value='';
+  });
   if($('impResBtn'))$('impResBtn').onclick=function(){$('impResIn').click()};
   if($('impResIn'))$('impResIn').addEventListener('change',function(e){
     var fs=e.target.files;
@@ -2719,6 +2989,8 @@ function init(){
     t.onclick=function(){switchTab(t.dataset.p)};
   });
   initLog();
+  syncLine();
+  syncLog();
   applyMode();
   checkGate();
 }
