@@ -429,7 +429,7 @@ nav .tab{font-size:13.5px;padding:12px 2px}
       <div class="credit">
         <div class="credit-name">Designed & developed by Eng. Mohamed Fakeh</div>
         <div class="credit-meta">Fugro Laboratory · Concrete Testing</div>
-        <div class="credit-meta"><span id="ver">v49</span> · <span id="buildDate">13 Dec 2026</span></div>
+        <div class="credit-meta"><span id="ver">v51</span> · <span id="buildDate">13 Dec 2026</span></div>
       </div>
       <div class="footline" style="margin-top:10px"><span id="techBadge" class="badge">technician</span> · <span id="modeLink" class="modelink">Admin sign-in</span></div>
     </div>
@@ -474,9 +474,13 @@ nav .tab{font-size:13.5px;padding:12px 2px}
     </div>
     <div class="card">
       <h3>Technician results</h3>
-      <div class="small" style="line-height:1.9;margin-bottom:4px">Take the JSON file from the technician’s phone and import it here. Readings are merged without duplicates, and the technician name is kept with every reading.</div>
-      <button class="ok" id="impResBtn">Import technician results</button>
-      <input type="file" id="impResIn" accept=".json,application/json" multiple class="hide">
+      <div class="small" style="line-height:1.9;margin-bottom:4px">Paste the message the technician sent you, or open the file he shared (Excel or JSON). Readings are merged without duplicates, and the technician name is kept with every reading.</div>
+      <label>Paste the WhatsApp message</label>
+      <textarea id="pasteRes" rows="5" placeholder="Paste the whole message here — the last line that starts with CRUSH1 carries the readings"></textarea>
+      <button class="ok" id="pasteResBtn">Import pasted message</button>
+      <div class="small" style="line-height:1.9;margin-top:12px">Or open the file he sent:</div>
+      <button class="ghost" id="impResBtn">Import a results file</button>
+      <input type="file" id="impResIn" accept=".xlsx,.xlsm,.json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/json" multiple class="hide">
       <div class="msg" id="impResMsg"></div>
     </div>
     <div class="card" style="background:#f6fafd">
@@ -593,19 +597,28 @@ function zip(files){
   return out;
 }
 
-function sheetXml(rows,widths){
+function sheetXml(rows,widths,opts){
+  opts=opts||{};
   var out=['<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
   '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">',
-  '<sheetViews><sheetView rightToLeft="1" workbookViewId="0"/></sheetViews>',
-  '<sheetFormatPr defaultRowHeight="16"/>'];
+  '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>',
+  '<sheetViews><sheetView rightToLeft="1" workbookViewId="0">'];
+  if(opts.freeze){
+    var tl='A'+(opts.freeze+1);
+    out.push('<pane ySplit="'+opts.freeze+'" topLeftCell="'+tl+'" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="'+tl+'" sqref="'+tl+'"/>');
+  }
+  out.push('</sheetView></sheetViews>');
+  out.push('<sheetFormatPr defaultRowHeight="17"/>');
   if(widths&&widths.length){out.push('<cols>');widths.forEach(function(w,i){out.push('<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>')});out.push('</cols>')}
   out.push('<sheetData>');
   rows.forEach(function(row,ri){
-    out.push('<row r="'+(ri+1)+'">');
+    var h=opts.rowH&&opts.rowH[ri];
+    out.push('<row r="'+(ri+1)+'"'+(h?(' ht="'+h+'" customHeight="1"'):'')+'>');
     (row||[]).forEach(function(cell,ci){
       if(cell===null||cell===undefined||cell==='')return;
       var ref=colName(ci)+(ri+1),style=0,val=cell;
       if(cell&&typeof cell==='object'){val=cell.v;style=(cell.s||0)}
+      if(val===null||val===undefined||val==='')return;
       if(typeof val==='number'&&isFinite(val)){
         out.push('<c r="'+ref+'"'+(style?' s="'+style+'"':'')+'><v>'+val+'</v></c>');
       }else{
@@ -614,22 +627,65 @@ function sheetXml(rows,widths){
     });
     out.push('</row>');
   });
-  out.push('</sheetData></worksheet>');
+  out.push('</sheetData>');
+  if(opts.filter)out.push('<autoFilter ref="'+opts.filter+'"/>');
+  if(opts.merges&&opts.merges.length){
+    out.push('<mergeCells count="'+opts.merges.length+'">');
+    opts.merges.forEach(function(m){out.push('<mergeCell ref="'+m+'"/>')});
+    out.push('</mergeCells>');
+  }
+  out.push('<printOptions horizontalCentered="1"/>');
+  out.push('<pageMargins left="0.3" right="0.3" top="0.4" bottom="0.4" header="0.2" footer="0.2"/>');
+  out.push('<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>');
+  out.push('</worksheet>');
   return out.join('');
 }
-
 var STYLES='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
-+'<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>'
-+'<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDDEBF7"/><bgColor indexed="64"/></patternFill></fill></fills>'
-+'<borders count="2"><border/><border><left style="thin"><color indexed="64"/></left><right style="thin"><color indexed="64"/></right><top style="thin"><color indexed="64"/></top><bottom style="thin"><color indexed="64"/></bottom></border></borders>'
++'<fonts count="6">'
++'<font><sz val="11"/><color rgb="FF1F2D3A"/><name val="Calibri"/></font>'
++'<font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>'
++'<font><b/><sz val="14"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>'
++'<font><b/><sz val="11"/><color rgb="FF1F2D3A"/><name val="Calibri"/></font>'
++'<font><sz val="10"/><color rgb="FF6B7D8D"/><name val="Calibri"/></font>'
++'<font><b/><sz val="11"/><color rgb="FF0B5C88"/><name val="Calibri"/></font>'
++'</fonts>'
++'<fills count="8">'
++'<fill><patternFill patternType="none"/></fill>'
++'<fill><patternFill patternType="gray125"/></fill>'
++'<fill><patternFill patternType="solid"><fgColor rgb="FF003A70"/><bgColor indexed="64"/></patternFill></fill>'
++'<fill><patternFill patternType="solid"><fgColor rgb="FFEAF4FB"/><bgColor indexed="64"/></patternFill></fill>'
++'<fill><patternFill patternType="solid"><fgColor rgb="FFD9F2E0"/><bgColor indexed="64"/></patternFill></fill>'
++'<fill><patternFill patternType="solid"><fgColor rgb="FFFBE3E3"/><bgColor indexed="64"/></patternFill></fill>'
++'<fill><patternFill patternType="solid"><fgColor rgb="FFEDEDED"/><bgColor indexed="64"/></patternFill></fill>'
++'<fill><patternFill patternType="solid"><fgColor rgb="FFF6FAFD"/><bgColor indexed="64"/></patternFill></fill>'
++'</fills>'
++'<borders count="3">'
++'<border/>'
++'<border><left style="thin"><color rgb="FFBFD3E0"/></left><right style="thin"><color rgb="FFBFD3E0"/></right><top style="thin"><color rgb="FFBFD3E0"/></top><bottom style="thin"><color rgb="FFBFD3E0"/></bottom></border>'
++'<border><left/><right/><top/><bottom style="thin"><color rgb="FFBFD3E0"/></bottom></border>'
++'</borders>'
 +'<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
-+'<cellXfs count="4">'
++'<cellXfs count="18">'
 +'<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
 +'<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
-+'<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
-+'<xf numFmtId="2" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyNumberFormat="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
-+'</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
-
++'<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center" wrapText="1"/></xf>'
++'<xf numFmtId="1" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
++'<xf numFmtId="0" fontId="2" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
++'<xf numFmtId="0" fontId="3" fillId="0" borderId="2" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>'
++'<xf numFmtId="0" fontId="5" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>'
++'<xf numFmtId="2" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
++'<xf numFmtId="0" fontId="3" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
++'<xf numFmtId="0" fontId="3" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
++'<xf numFmtId="0" fontId="0" fillId="6" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
++'<xf numFmtId="0" fontId="4" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>'
++'<xf numFmtId="0" fontId="3" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
++'<xf numFmtId="0" fontId="3" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
++'<xf numFmtId="0" fontId="0" fillId="6" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
++'<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
++'<xf numFmtId="0" fontId="3" fillId="7" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
++'<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>'
++'</cellXfs>'
++'<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
 function safeName(n,used){
   var s=String(n||'Sheet').replace(/[\\\/\?\*\[\]:]/g,' ').trim().slice(0,31)||'Sheet';
   var base=s,i=2;
@@ -639,7 +695,7 @@ function safeName(n,used){
 
 function build(sheets){
   var used={},names=[];
-  sheets=sheets.map(function(sh){var nm=safeName(sh.name,used);names.push(nm);return {name:nm,rows:sh.rows||[],widths:sh.widths}});
+  sheets=sheets.map(function(sh){var nm=safeName(sh.name,used);names.push(nm);return {name:nm,rows:sh.rows||[],widths:sh.widths,merges:sh.merges,freeze:sh.freeze,filter:sh.filter,rowH:sh.rowH,printTitles:sh.printTitles}});
   var ct=['<?xml version="1.0" encoding="UTF-8" standalone="yes"?>','<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">',
   '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>',
   '<Default Extension="xml" ContentType="application/xml"/>',
@@ -649,7 +705,15 @@ function build(sheets){
   ct.push('</Types>');
   var wb=['<?xml version="1.0" encoding="UTF-8" standalone="yes"?>','<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'];
   sheets.forEach(function(s,i){wb.push('<sheet name="'+esc(s.name)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>')});
-  wb.push('</sheets></workbook>');
+  wb.push('</sheets>');
+  var dn=[];
+  sheets.forEach(function(s,i){
+    if(!s.printTitles)return;
+    var q="'"+String(s.name).replace(/'/g,"''")+"'!";
+    dn.push('<definedName name="_xlnm.Print_Titles" localSheetId="'+i+'">'+esc(q+s.printTitles)+'</definedName>');
+  });
+  if(dn.length)wb.push('<definedNames>'+dn.join('')+'</definedNames>');
+  wb.push('</workbook>');
   var rels=['<?xml version="1.0" encoding="UTF-8" standalone="yes"?>','<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'];
   sheets.forEach(function(s,i){rels.push('<Relationship Id="rId'+(i+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>')});
   rels.push('<Relationship Id="rId'+(sheets.length+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>');
@@ -662,10 +726,9 @@ function build(sheets){
     {name:'xl/_rels/workbook.xml.rels',data:rels.join('')},
     {name:'xl/styles.xml',data:STYLES}
   ];
-  sheets.forEach(function(s,i){files.push({name:'xl/worksheets/sheet'+(i+1)+'.xml',data:sheetXml(s.rows,s.widths)})});
+  sheets.forEach(function(s,i){files.push({name:'xl/worksheets/sheet'+(i+1)+'.xml',data:sheetXml(s.rows,s.widths,s)})});
   return zip(files);
 }
-
 var api={build:build,zip:zip};
 if(typeof module!=='undefined'&&module.exports){module.exports=api}
 if(typeof window!=='undefined'){window.XLSXMINI=api}
@@ -782,7 +845,7 @@ if(typeof window!=='undefined')window.XLSXREAD=api;
    Fugro — Cube Crushing (offline single file)
    v41 · build 2026-12-13 · all logic below runs with no network
    =========================================================== */
-var PKEY='pours_v4',CKEY='cfg_v4',VERSION='v49';
+var PKEY='pours_v4',CKEY='cfg_v4',VERSION='v51';
 var CFG={cube:150,unit:'kN',r7:0.75,first:50,step:100,perGroup:3,recips:'',admin:'+201022157509',rule:'custom',singleBoth:false,pin:'1234',mode:'tech',techStation:'',techCode:'1111',active:false,techName:'',techs:[],logMeta:null};
 var $=function(id){return document.getElementById(id)};
 function esc(s){return String(s===null||s===undefined?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
@@ -1117,7 +1180,10 @@ function renderTechHome(){
     '<div class="tprog-txt"><b>'+done.length+'</b> of <b>'+items.length+'</b> done today'+(CFG.techStation?(' · '+esc(CFG.techStation)):'')+'</div></div>';
   h+='<button class="ghost daybtn" id="btnDayIn">Import log from engineer</button>';
   var nres=myReadCount();
-  if(nres)h+='<button class="ghost sendres" id="sendResBtn">Send my results ('+num(nres)+' '+(nres===1?'reading':(nres<=10?'readings':'reading'))+')</button><div class="small sendmode" id="sendMode"></div>';
+  if(nres)h+='<div class="tsec" style="margin-top:14px">Send my results \u2014 '+num(nres)+' '+(nres===1?'reading':'readings')+'</div>';
+  if(nres)h+='<button class="ok" id="sendResTxt" style="margin-bottom:8px">Send as WhatsApp text</button>';
+  if(nres)h+='<button class="ghost" id="sendResXls">Send as Excel file</button>';
+  if(nres)h+='<div class="small sendmode" id="sendMode"></div><div class="msg" id="resMsg"></div>';
   if(pend.length)h+='<div class="tsec">Due today \u2014 '+pend.length+'</div>'+pend.map(techCard).join('');
   if(done.length)h+='<div class="tsec" style="margin-top:14px">Done — '+done.length+'</div>'+done.map(techCard).join('');
   box.innerHTML=h;
@@ -1127,8 +1193,13 @@ function renderTechHome(){
     if(b)b.onclick=go;else c.onclick=go;
   });
   if($('btnDayIn'))$('btnDayIn').onclick=function(){$('dayIn').click()};
-  var sr=$('sendResBtn');if(sr)sr.onclick=sendResults;
-  if($('sendMode'))waModeLine($('sendMode'));
+  var srt=$('sendResTxt');if(srt)srt.onclick=sendResultsText;
+  var srx=$('sendResXls');if(srx)srx.onclick=sendResultsXls;
+  var sm=$('sendMode');
+  if(sm){
+    sm.textContent='Text opens WhatsApp with the readings. Excel sends the file to WhatsApp.';
+    sm.style.color='#0b6ea8';sm.style.fontWeight='700';
+  }
 }
 function nextPendingItem(curId){
   var it=techDue().filter(function(x){return x.p.id!==curId&&x.done<x.tot});
@@ -1585,68 +1656,169 @@ function pourRows(p){
   });
   return out;
 }
+/* ---------- v50: one styled look for every sheet ---------- */
+var COLW={'Set':13,'Element':26,'Type':12,'Grade':12,'Qty m3':10,'Group':9,'Age':10,'Weight g':11,
+  'Stress MPa':11,'Groups':9,'Cubes tested':11,'Avg 7d':10,'Avg 28d':10,'Target':9,'Result':16,'Technician':16,
+  'Group / Age':14,'Cube #':8,'Weight g ':11,'Recorded at':23,'Ref':8};
+var ST_TITLE=4,ST_SUB=5,ST_BAND=6,ST_HEAD=1,ST_TXT=2,ST_NUM=3,ST_MPA=7,ST_PASS=8,ST_FAIL=9,ST_NA=10,
+    ST_KEY=11,ST_LEGPASS=12,ST_LEGFAIL=13,ST_LEGNA=14,ST_CTR=15,ST_TOT=16,ST_RGT=17;
+function widthsFor(names){
+  return names.map(function(n){
+    if(COLW[n]!==undefined)return COLW[n];
+    if(/^Load /.test(n))return 11;
+    if(/^Avg /.test(n))return 10;
+    return 14;
+  });
+}
+function T(t){return {v:t,s:ST_TITLE}}
+function S(t){return {v:t,s:ST_SUB}}
+function B(t){return {v:t,s:ST_BAND}}
+function M(v){return {v:(v===null||v===undefined||isNaN(v))?'':v,s:ST_MPA}}
+function CT(v){return {v:(v===null||v===undefined)?'':v,s:ST_CTR}}
+function verdictCell(txt){
+  var t=String(txt||'');
+  var s=/^Pass/.test(t)?ST_PASS:(/^Below/.test(t)?ST_FAIL:ST_NA);
+  return {v:t,s:s};
+}
+function legendRows(width){
+  var r=[{v:'Result key',s:ST_KEY},{v:'Pass',s:ST_LEGPASS},{v:'Below target',s:ST_LEGFAIL},{v:'No readings',s:ST_LEGNA}];
+  while(r.length<width)r.push('');
+  return r;
+}
+function ISO(s){return '\u2066'+s+'\u2069'}
+function mergeAcross(rowIdx,n){return 'A'+(rowIdx+1)+':'+String.fromCharCode(64+n)+(rowIdx+1)}
+/* ---------- v51: his own labels, character for character ---------- */
+var COLW={'العنصر':26,'النوع':13,'الرتبة':17,'الكمية م³':12,'المجاميع':10,'مكعبات مكسورة':16,
+  'متوسط 7':12,'متوسط 28':13,'المطلوب':11,'الحكم':21,
+  'Set':9,'المجموعة':11,'العمر':10,'الوزن جم':12,'الإجهاد MPa':12,
+  'التاريخ':12,'الفني':14,'المرجع':8,'وقت التسجيل':21};
+var ST_TITLE=4,ST_SUB=5,ST_BAND=6,ST_HEAD=1,ST_TXT=2,ST_NUM=3,ST_MPA=7,ST_PASS=8,ST_FAIL=9,ST_NA=10,
+    ST_KEY=11,ST_LEGPASS=12,ST_LEGFAIL=13,ST_LEGNA=14,ST_CTR=15,ST_TOT=16,ST_RGT=17;
+function widthsFor(names){
+  return names.map(function(n){
+    if(COLW[n]!==undefined)return COLW[n];
+    if(/^الحمل/.test(n))return 10;
+    if(/^Load /.test(n))return 10;
+    return 14;
+  });
+}
+function T(t){return {v:t,s:ST_TITLE}}
+function S(t){return {v:t,s:ST_SUB}}
+function B(t){return {v:t,s:ST_BAND}}
+function M(v){return {v:(v===null||v===undefined||isNaN(v))?'':v,s:ST_MPA}}
+function CT(v){return {v:(v===null||v===undefined)?'':v,s:ST_CTR}}
+function verdictCell(txt){
+  var t=String(txt||'');
+  var s=(t.indexOf('لا')===0)?ST_NA:(/^مطابق/.test(t)?ST_PASS:ST_FAIL);
+  return {v:t,s:s};
+}
+function legendRows(width){
+  var r=[{v:'مطابق  ·  أقل من المطلوب  ·  لا قراءات',s:ST_KEY}];
+  while(r.length<width)r.push('');
+  return r;
+}
+function ISO(s){return '\u2066'+s+'\u2069'}
+function mergeAcross(rowIdx,n){return 'A'+(rowIdx+1)+':'+String.fromCharCode(64+n)+(rowIdx+1)}
 function buildWorkbook(){
   var rp=rangePours(),a=rp.list;
-  var label=rp.dates.length===1?rp.dates[0]:(rp.dates[0]+' → '+rp.dates[rp.dates.length-1]);
+  var rawLabel=rp.dates.length===1?rp.dates[0]:(rp.dates[0]+' \u2192 '+rp.dates[rp.dates.length-1]);
+  var label='\u2066'+rawLabel+'\u2069';
   var sts=stationsOf(a),sheets=[];
-  var W1=[26,18,10,10,9,9,9,11,11,11];
+  var stamp=todayISO()+' '+hhmm(new Date());
+  var totQ=0,totP=0;
+  sts.forEach(function(st){var ps=a.filter(function(p){return p.station===st});totP+=ps.length;totQ+=ps.reduce(function(s2,p){return s2+(p.qty||0)},0)});
+  var sub='الفترة '+label+'   \u00b7   '+ISO(totP+' صبة')+'   \u00b7   '+ISO(fmt(totQ,0)+' م³');
+  var LOADH='الحمل '+CFG.unit;
+
+  /* ---------- station sheets ---------- */
   sts.forEach(function(st){
     var ps=a.filter(function(p){return p.station===st});
-    var rows=[[H('Concrete Cube Crushing Report \u2014 '+st+' — '+label),null,null,null,null,null,null,null,null,null],
-              [H('Set'),H('Element'),H('Type'),H('Grade'),H('Qty m3'),H('Group'),H('Age'),H('Weight g'),H('Load '+CFG.unit),H('Stress MPa')]];
+    var names=['Set','العنصر','النوع','الرتبة','الكمية م³','المجموعة','العمر','الوزن جم',LOADH,'الإجهاد MPa'];
+    var rows=[[T('تقرير تكسير المكعبات \u2014 '+st+' \u2014 '+label)],[S(sub)],[H('Set'),H('العنصر'),H('النوع'),H('الرتبة'),H('الكمية م³'),H('المجموعة'),H('العمر'),H('الوزن جم'),H(LOADH),H('الإجهاد MPa')]];
     ps.forEach(function(p){
       var pr=pourRows(p);
-      if(!pr.length){rows.push([C(p.pourNo),C(p.elName||''),C(p.elType||''),C(p.grade||''),N(p.qty),C('—'),C('—'),N(null),N(null),N(null)]);return}
-      pr.forEach(function(x){rows.push([C(p.pourNo),C(p.elName||''),C(p.elType||''),C(p.grade||''),N(p.qty),N(x.g),C(x.age+' day'),N(x.w),N(x.l),N(x.mpa)])});
+      if(!pr.length){rows.push([C(p.pourNo),C(p.elName||''),C(p.elType||''),C(p.grade||''),N(p.qty),C('\u2014'),C('\u2014'),'','','']);return}
+      pr.forEach(function(x){rows.push([C(p.pourNo),C(p.elName||''),C(p.elType||''),C(p.grade||''),N(p.qty),N(x.g),{v:x.age+' يوم',s:ST_RGT},N(x.w),N(x.l),M(x.mpa)])});
     });
+    var lastData=rows.length;
     var all7=[],all28=[];
     ps.forEach(function(p){var x7=pourStats(p,7),x28=pourStats(p,28);if(x7.n)all7.push(x7.avg);if(x28.n)all28.push(x28.avg)});
     var m7=avgOf(all7),m28=avgOf(all28);
-    rows.push([null]);
-    rows.push([H('Station summary'),null,null,null,null,null,null,null,null,null]);
-    rows.push([H('Pours'),N(ps.length),H('Qty m3'),N(ps.reduce(function(s,p){return s+(p.qty||0)},0)),H('Avg 7d'),N(m7===null?null:+m7.toFixed(2)),H('Avg 28d'),N(m28===null?null:+m28.toFixed(2)),null,null]);
-    sheets.push({name:st,rows:rows,widths:W1});
+    var bandRow=rows.length;
+    rows.push([B('ملخص المحطة')]);
+    rows.push([{v:'عدد الصبات',s:ST_TOT},{v:ps.length,s:ST_TOT},{v:'الكمية م³',s:ST_TOT},
+               {v:+(ps.reduce(function(s2,p){return s2+(p.qty||0)},0)).toFixed(0),s:ST_TOT},
+               {v:'متوسط 7',s:ST_TOT},M(m7===null?null:+m7.toFixed(2)),{v:'متوسط 28',s:ST_TOT},M(m28===null?null:+m28.toFixed(2))]);
+    rows.push(legendRows(10));
+    var rowH={0:32,1:22,2:48};rowH[bandRow]=22;
+    sheets.push({name:st,rows:rows,widths:widthsFor(names),
+      merges:[mergeAcross(0,10),mergeAcross(1,10),mergeAcross(bandRow,10)],
+      freeze:3,filter:'A3:J'+lastData,printTitles:'$1:$3',rowH:rowH});
   });
-  var cr=[[H('Summary \u2014 '+label),null,null,null,null,null,null,null,null,null]];
-  var totQ=0,totP=0;
+
+  /* ---------- summary sheet ---------- */
+  var cr=[[T('الشيت المجمع \u2014 '+label)],[S(sub)]];
+  var crBands=[],crHeads=[];
+  var firstHead=-1,firstLast=-1;
   sts.forEach(function(st){
     var ps=a.filter(function(p){return p.station===st});
-    totP+=ps.length;totQ+=ps.reduce(function(s,p){return s+(p.qty||0)},0);
-    cr.push([H('Station: '+st+'  —  '+ps.length+' pours  \u2014  '+fmt(ps.reduce(function(s,p){return s+(p.qty||0)},0),0)+' m3'),null,null,null,null,null,null,null,null,null]);
-    cr.push([H('Element'),H('Type'),H('Grade'),H('Qty m3'),H('Groups'),H('Cubes tested'),H('Avg 7d'),H('Avg 28d'),H('Target'),H('Result')]);
+    var band=cr.length;
+    crBands.push(band);
+    cr.push([B('المحطة: '+st+'  \u2014  '+ISO(ps.length+' صبة')+'  \u2014  '+ISO(fmt(ps.reduce(function(s2,p){return s2+(p.qty||0)},0),0)+' م³'))]);
+    var hr=cr.length;
+    crHeads.push(hr);
+    cr.push([H('العنصر'),H('النوع'),H('الرتبة'),H('الكمية م³'),H('المجاميع'),H('مكعبات مكسورة'),H('متوسط 7'),H('متوسط 28'),H('المطلوب'),H('الحكم')]);
+    if(firstHead<0)firstHead=hr+1;
     var els=[],seen={};
     ps.forEach(function(p){var k=(p.elName||'')+'|'+(p.grade||'');if(!seen[k]){seen[k]=1;els.push(k)}});
     els.forEach(function(k){
       var grp=ps.filter(function(p){return ((p.elName||'')+'|'+(p.grade||''))===k});
-      var qty=grp.reduce(function(s,p){return s+(p.qty||0)},0),gs=grp.reduce(function(s,p){return s+p.groups},0);
+      var qty=grp.reduce(function(s2,p){return s2+(p.qty||0)},0),gs=grp.reduce(function(s2,p){return s2+p.groups},0);
       var a7=[],a28=[],cubes=0;
       grp.forEach(function(p){var x7=pourStats(p,7),x28=pourStats(p,28);cubes+=x7.n+x28.n;if(x7.n)a7.push(x7.avg);if(x28.n)a28.push(x28.avg)});
       var req=reqOf(grp[0].grade),m7b=avgOf(a7),m28b=avgOf(a28),verdict='';
-      if(req&&m28b!==null)verdict=(m28b>=req)?'Pass':'Below target';
-      else if(req&&m7b!==null)verdict=(m7b>=req*CFG.r7)?'Pass (7-day)':'Below target (7-day)';
-      else if(!cubes)verdict='No readings';
-      cr.push([C(grp[0].elName||''),C(grp[0].elType||''),C(grp[0].grade||''),N(qty),N(gs),N(cubes),N(m7b===null?null:+m7b.toFixed(2)),N(m28b===null?null:+m28b.toFixed(2)),N(req),C(verdict)]);
+      if(req&&m28b!==null)verdict=(m28b>=req)?'مطابق':'أقل من المطلوب';
+      else if(req&&m7b!==null)verdict=(m7b>=req*CFG.r7)?'مطابق (7 أيام)':'أقل من المطلوب (7 أيام)';
+      else if(!cubes)verdict='لا قراءات';
+      cr.push([C(grp[0].elName||''),C(grp[0].elType||''),C(grp[0].grade||''),N(qty),N(gs),N(cubes),
+               M(m7b===null?null:+m7b.toFixed(2)),M(m28b===null?null:+m28b.toFixed(2)),M(req),verdictCell(verdict)]);
     });
-    cr.push([null]);
+    firstLast=cr.length;
   });
-  cr.push([H('Total'),C(pl(sts.length,'station')),H(pl(totP,'pour')),N(totQ),null,null,null,null,null,null]);
-  var ar=[[H('All Results \u2014 '+label),null,null,null,null,null,null,null,null,null]];
+  var totRow=cr.length;
+  cr.push([{v:'الإجمالي',s:ST_TOT},{v:ISO(sts.length+' محطة'),s:ST_TOT},{v:ISO(totP+' صبة'),s:ST_TOT},{v:+(totQ.toFixed(0)),s:ST_TOT},'','','','','','']);
+  cr.push(legendRows(10));
+  var crH={0:32,1:22};
+  crBands.forEach(function(b){crH[b]=22});
+  crHeads.forEach(function(h){crH[h]=48});
+  var crMerges=[mergeAcross(0,10),mergeAcross(1,10)];
+  crBands.forEach(function(b){crMerges.push(mergeAcross(b,10))});
+  sheets.unshift({name:'كل النتائج',rows:ar,widths:[17,9,10,10,11,12],
+    merges:arMerges,freeze:2,printTitles:'$1:$2'});
+
+  sheets.unshift({name:'المجمع',rows:cr,widths:widthsFor(['العنصر','النوع','الرتبة','الكمية م³','المجاميع','مكعبات مكسورة','متوسط 7','متوسط 28','المطلوب','الحكم']),
+    merges:crMerges,freeze:2,filter:(firstHead>0&&firstLast>firstHead)?('A'+firstHead+':J'+firstLast):null,printTitles:'$1:$2',rowH:crH});
+
+  /* ---------- all results ---------- */
+  var ar=[[T('كل النتائج \u2014 '+label)],[S(sub)]];
+  var arMerges=[mergeAcross(0,6),mergeAcross(1,6)];
   sts.forEach(function(st){
     var ps=a.filter(function(p){return p.station===st});
-    ar.push([H('\u25a0 Station: '+st),null,null,null,null,null,null,null,null,null]);
+    var b=ar.length;
+    ar.push([B('\u25a0 المحطة: '+st)]);
+    arMerges.push(mergeAcross(b,6));
     ps.forEach(function(p){
-      ar.push([H('Element: '+(p.elName||'')+'  |  '+(p.elType||'')+'  |  '+(p.grade||'')+'  |  '+fmt(p.qty,0)+' m3  |  '+pl(p.groups,'group')),null,null,null,null,null,null,null,null,null]);
+      var e=ar.length;
+      ar.push([B('العنصر: '+(p.elName||'')+'  |  '+(p.elType||'')+'  |  '+(p.grade||'')+'  |  '+ISO(fmt(p.qty,0)+' م³')+'  |  '+ISO(p.groups+' مجموعة'))]);
+      arMerges.push(mergeAcross(e,6));
       var pr=pourRows(p);
-      if(!pr.length){ar.push([C('No readings'),null,null,null,null,null,null,null,null,null]);return}
+      if(!pr.length){ar.push([C('لا قراءات')]);return}
       pr.forEach(function(x){
-        var mm=readingMeta(p,x.age,x.g,x.i);
-        ar.push([C('Group '+x.g+' — '+x.age+' day'),C('Cube '+(x.i+1)),N(x.w),N(x.l),N(x.mpa),x.avg!==null?C('Avg '+x.avg):'',C(mm&&mm.n?mm.n:''),null,null,null]);
+        ar.push([C('مجموعة '+x.g+' \u2014 '+x.age+' يوم'),CT('مكعب '+(x.i+1)),N(x.w),N(x.l),M(x.mpa),M(x.avg)]);
       });
     });
-    ar.push([null]);
   });
-  sheets.unshift({name:'All Results',rows:ar,widths:[22,12,11,11,12,14,8,8,8,8]});
-  sheets.unshift({name:'Summary',rows:cr,widths:[28,18,12,10,10,12,10,10,9,16]});
+  ar.push(legendRows(6));
   var fname=(rp.dates.length===1?rp.dates[0]:rp.dates[0]+'_'+rp.dates[rp.dates.length-1]);
   return {buf:XLSXMINI.build(sheets),date:fname,count:a.length,label:label};
 }
@@ -2371,39 +2543,224 @@ function techSummary(d){
   t+='التاريخ: '+todayISO()+' '+hhmm(new Date())+'\n';
   return t;
 }
-function sendResults(){
-  var btn=$('sendResBtn');
+/* ---------------- v50: results travel as an Excel file ---------------- */
+function buildResultsFile(){
   var d=buildResults();
-  if(!d.pours.length){toast('No readings to share','err');return}
-  var name='Crushing_Results_'+todayISO()+'_'+hhmm(new Date()).replace(':','')+'.json';
-  var blob=new Blob([JSON.stringify(d)],{type:'application/json'});
+  if(!d.pours||!d.pours.length)return null;
+  var me=d.tech||'technician';
+  var head=['Set','التاريخ','العنصر','النوع','الرتبة','العمر','المجموعة','مكعب','الوزن جم','الحمل '+CFG.unit,'الإجهاد MPa','الفني','المرجع'];
+  var rows=[[T('نتائج التكسير \u2014 '+me)],
+            [S(todayISO()+' '+hhmm(new Date())+'  \u00b7  '+d.pours.length+' صبة')],
+            head.map(function(h){return H(h)})];
+  var cubes=0;
+  d.pours.forEach(function(r){
+    [7,28].forEach(function(age){
+      var src=r['r'+age]||{};
+      for(var g in src){
+        (src[g]||[]).forEach(function(cell,i){
+          if(!cell||isNaN(parseFloat(cell[1])))return;
+          var load=parseFloat(cell[1]),wt=parseFloat(cell[0]);
+          if(isNaN(load))return;
+          var m=(r.rm&&r.rm[age+'|'+g+'|'+i])||null;
+          rows.push([C(r.pourNo||''),CT(r.date||''),C(r.elName||r.elType||''),C(r.elType||''),CT(r.grade||''),CT(age+' يوم'),N(+g),N(i+1),
+                     N(isNaN(wt)?null:wt),N(load),M(+mpa(load).toFixed(2)),
+                     C((m&&m.n)?m.n:me),C(r.id||'')]);
+          cubes++;
+        });
+      }
+    });
+  });
+  var info=[['kind','crushing-results'],['v',1],['tech',me],['at',d.at||nowISO()],['app',VERSION],['cubes',cubes],['unit',CFG.unit]];
+  var buf=XLSXMINI.build([
+    {name:'Results',rows:rows,widths:widthsFor(head),
+     merges:[mergeAcross(0,13),mergeAcross(1,13)],freeze:3,
+     filter:'A3:M'+rows.length,printTitles:'$1:$3',rowH:{0:30,1:20,2:32}},
+    {name:'Info',rows:info,widths:[12,26]}
+  ]);
+  return {buf:buf,cubes:cubes,pours:d.pours.length,name:'Crushing_Results_'+todayISO()+'.xlsx'};
+}
+function sendResultsXls(){
+  var btn=$('sendResBtn');
+  var f=buildResultsFile();
+  if(!f){toast('No readings to share','err');resMsg('No readings to share','err');return}
+  var type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  var blob=new Blob([f.buf],{type:type});
   busy(btn,true);
   if(canShareFiles()){
-    var file=new File([blob],name,{type:'application/json'});
+    var file=new File([blob],f.name,{type:type});
     var p;
-    try{p=navigator.share({files:[file],title:name})}catch(e){p=Promise.reject(e)}
+    try{p=navigator.share({files:[file],title:f.name})}catch(e){p=Promise.reject(e)}
     Promise.resolve(p).then(function(){
       busy(btn,false);
-      resMsg('Sent to the admin on WhatsApp \u2714','ok');
+      resMsg('Sent to the admin \u2714 '+pl(f.cubes,'reading')+' in '+f.name,'ok');
       toast('Sent \u2714','ok');
     }).catch(function(e){
       busy(btn,false);
       if(e&&e.name==='AbortError'){resMsg('Share cancelled','');return}
-      if(waOpen(adminNum(),techSummary(d))){
-        resMsg('Opened WhatsApp with the summary \u2014 press send there','ok');
-        toast('WhatsApp opened with the summary','ok');
-      }else{
-        resMsg('Could not open WhatsApp \u2014 allow pop-ups','err');
-        toast('Could not open WhatsApp','err');
-      }
+      try{downloadBlob(blob,f.name)}catch(e2){}
+      resMsg('Sharing failed \u2014 file saved: '+f.name+'. Send it to the admin on WhatsApp.','ok');
+      toast('File saved','ok');
     });
     return;
   }
-  var ok=waOpen(adminNum(),techSummary(d));
+  busy(btn,false);
+  try{
+    downloadBlob(blob,f.name);
+    resMsg('File saved: '+f.name+' \u2014 send it to the admin on WhatsApp.','ok');
+    toast('File saved','ok');
+  }catch(e){
+    resMsg('Cannot build the file','err');
+    toast('Cannot build the file','err');
+  }
+}
+function parseResultsSheet(rows){
+  var hi=-1,HINT={'pour no':1,'set':1,'العمر':1,'age':1,'المرجع':1,'ref':1};
+  for(var i=0;i<rows.length&&hi<0;i++){
+    var r=rows[i]||[];
+    for(var j=0;j<r.length;j++){
+      var v=String(r[j]===undefined||r[j]===null?'':r[j]).trim().toLowerCase();
+      if(HINT[v]){hi=i;break}
+    }
+  }
+  if(hi<0)return null;
+  var hdr=(rows[hi]||[]).map(function(x){return String(x===undefined||x===null?'':x).trim().toLowerCase()});
+  function col(list){for(var k=0;k<list.length;k++){var j=hdr.indexOf(list[k]);if(j>=0)return j}return -1}
+  var U=String(CFG.unit).toLowerCase();
+  var iNo=col(['set','pour no','رقم الصبة']),iDate=col(['date','التاريخ','تاريخ الصبة']),
+      iAge=col(['age','العمر']),iG=col(['group','المجموعة']),
+      iC=col(['cube #','cube','مكعب']),
+      iL=col(['الحمل '+U,'load '+U,'الحمل','load','load kn','load t','load kg']),
+      iW=col(['weight g','الوزن جم','الوزن']),iT=col(['technician','الفني']),
+      iAt=col(['recorded at','وقت التسجيل']),iRef=col(['ref','المرجع']);
+  if(iNo<0||iAge<0||iL<0)return null;
+  var out={kind:'crushing-results',v:1,tech:'',at:nowISO(),pours:[]},byKey={},tech='',n=0;
+  for(var k=hi+1;k<rows.length;k++){
+    var r2=rows[k]||[];
+    var age=parseInt(String(r2[iAge]===undefined?'':r2[iAge]).replace(/[^0-9]/g,''),10);
+    if(age!==7&&age!==28)continue;
+    var load=parseFloat(r2[iL]);
+    if(isNaN(load))continue;
+    var g=iG>=0?(parseInt(r2[iG],10)||1):1;
+    var ci=iC>=0?(parseInt(r2[iC],10)-1):0;
+    if(!(ci>=0))ci=0;
+    var no=String(r2[iNo]===undefined||r2[iNo]===null?'':r2[iNo]).trim();
+    var date=String(r2[iDate]===undefined||r2[iDate]===null?'':r2[iDate]).trim();
+    var ref=iRef>=0?String(r2[iRef]===undefined||r2[iRef]===null?'':r2[iRef]).trim():'';
+    var key=(ref||(no+'|'+date))+'|'+age;
+    var p=byKey[key];
+    if(!p){p={id:ref||'',pourNo:no,date:date,r7:{},r28:{},rm:{}};byKey[key]=p;out.pours.push(p)}
+    if(!p['r'+age])p['r'+age]={};
+    var arr=p['r'+age][g]=p['r'+age][g]||[];
+    var wv=(iW>=0&&r2[iW]!==undefined&&r2[iW]!==null&&r2[iW]!=='')?String(r2[iW]):'';
+    arr[ci]=[wv,String(load)];
+    var tn=iT>=0?String(r2[iT]===undefined||r2[iT]===null?'':r2[iT]).trim():'';
+    var at=iAt>=0?String(r2[iAt]===undefined||r2[iAt]===null?'':r2[iAt]).trim():'';
+    if(tn||at){p.rm[age+'|'+g+'|'+ci]={n:tn||'technician',t:at||out.at}}
+    if(tn&&!tech)tech=tn;
+    n++;
+  }
+  if(!n)return null;
+  out.tech=tech||'technician';
+  return out;
+}
+function parseInfoSheet(rows){
+  var o={};
+  (rows||[]).forEach(function(r){
+    if(!r)return;
+    var k=String(r[0]===undefined?'':r[0]).trim().toLowerCase();
+    if(k==='tech'||k==='at'||k==='kind')o[k]=String(r[1]===undefined?'':r[1]).trim();
+  });
+  return o;
+}
+/* ---------------- v50: results as a WhatsApp text ---------------- */
+function shortDate(d){
+  var s=String(d||'');
+  var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  return m?(m[3]+'/'+m[2]):s;
+}
+function slimResults(d){
+  return {k:'crushing-results',v:1,tech:d.tech,at:d.at,pours:(d.pours||[]).map(function(r){
+    var o={id:r.id||''};
+    if(r.pourNo)o.pourNo=String(r.pourNo);
+    if(r.date)o.date=r.date;
+    if(r.r7&&Object.keys(r.r7).length)o.r7=r.r7;
+    if(r.r28&&Object.keys(r.r28).length)o.r28=r.r28;
+    if(r.rm&&Object.keys(r.rm).length)o.rm=r.rm;
+    return o;
+  })};
+}
+function numTxt(v,d){
+  var s=fmt(v,d===undefined?1:d);
+  return String(s).replace(/\.0+$/,'');
+}
+function buildResultsText(){
+  var d=buildResults();
+  if(!d.pours||!d.pours.length)return null;
+  var me=d.tech||'technician';
+  var lines=[],n=0,nc=0;
+  d.pours.forEach(function(r){
+    var p=loadP().filter(function(x){return x.id===r.id})[0]||null;
+    [7,28].forEach(function(age){
+      var src=r['r'+age]||{};
+      var gs=Object.keys(src).sort(function(a,b){return (+a)-(+b)});
+      gs.forEach(function(g){
+        var cells=(src[g]||[]).filter(function(c){return c&&!isNaN(parseFloat(c[1]))});
+        if(!cells.length)return;
+        var loads=cells.map(function(c){return numTxt(parseFloat(c[1]),1)}).join('/');
+        var ss=cells.map(function(c){return mpa(parseFloat(c[1]))});
+        var avg=ss.reduce(function(x,y){return x+y},0)/ss.length;
+        var v=p?verdictOf(p,age,avg):{k:'na'};
+        var verdict=v.k==='pass'?'مطابق ✔':(v.k==='fail'?'أقل من المطلوب':'—');
+        lines.push((r.pourNo||'—')+' · '+shortDate(r.date)+' · '+(r.elName||r.elType||'—')+' · '+age+' يوم'+
+                   (gs.length>1?(' · مجموعة '+g):'')+' · '+loads+' '+CFG.unit+' · '+numTxt(avg,1)+' MPa · '+verdict);
+        n++;nc+=cells.length;
+      });
+    });
+  });
+  var head='نتائج التكسير — '+me+'\n'+
+           'الصبات: '+num(d.pours.length)+' · القراءات: '+num(nc)+'\n'+
+           todayISO()+' '+hhmm(new Date());
+  var code='CRUSH1:'+b64enc(JSON.stringify(slimResults(d)));
+  return {text:head+'\n\n'+lines.join('\n')+'\n\n— لا تغيّر السطر الأخير —\n'+code,n:nc,lines:n,pours:d.pours.length};
+}
+function findResultsCode(txt){
+  var m=/CRUSH1\s*[:\-]?\s*([A-Za-z0-9_\-\+\/=]{16,})/.exec(String(txt||''));
+  return m?m[1]:'';
+}
+function parseResultsCode(txt){
+  var code=findResultsCode(txt);
+  if(!code)return {ok:false,reason:'missing'};
+  var raw=b64dec(code);
+  if(!raw)return {ok:false,reason:'corrupt'};
+  var d=null;
+  try{d=JSON.parse(raw)}catch(e){return {ok:false,reason:'corrupt'}}
+  if(!d||!Array.isArray(d.pours)||!d.pours.length)return {ok:false,reason:'corrupt'};
+  return {ok:true,d:d};
+}
+function sendResultsText(){
+  var btn=$('sendResTxt');
+  var m=buildResultsText();
+  if(!m){toast('No readings to share','err');resMsg('No readings to share','err');return}
+  busy(btn,true);
+  var to=adminNum();
+  if(m.text.length>6000&&navigator.share){
+    var p;
+    try{p=navigator.share({text:m.text,title:'Crushing results'})}catch(e){p=Promise.reject(e)}
+    Promise.resolve(p).then(function(){
+      busy(btn,false);resMsg('Sent to the admin \u2714','ok');toast('Sent \u2714','ok');
+    }).catch(function(e){
+      busy(btn,false);
+      if(e&&e.name==='AbortError'){resMsg('Share cancelled','');return}
+      if(waOpen(to,m.text)){resMsg('WhatsApp opened \u2014 press send there','ok');toast('WhatsApp opened','ok')}
+      else{resMsg('Could not open WhatsApp \u2014 allow pop-ups','err');toast('Could not open WhatsApp','err')}
+    });
+    return;
+  }
+  var ok=waOpen(to,m.text);
   busy(btn,false);
   if(ok){
-    resMsg('Opened WhatsApp with the summary \u2014 press send there. The file can be sent from Import on the admin device.','ok');
-    toast('WhatsApp opened with the summary','ok');
+    resMsg('WhatsApp opened with '+num(m.n)+' '+(m.n===1?'reading':'readings')+' \u2014 press send there','ok');
+    toast('WhatsApp opened','ok');
   }else{
     resMsg('Could not open WhatsApp \u2014 allow pop-ups','err');
     toast('Could not open WhatsApp','err');
@@ -2439,9 +2796,45 @@ function mergeResultsFile(d,stat){
         }
       }
     });
-    if(touched)stat.pours++;
+    if(touched){stat._t=stat._t||{};var kk=p.id||('n'+Math.random());if(!stat._t[kk]){stat._t[kk]=1;stat.pours++}}
   });
   saveP(a);
+}
+function resImportDone(stat,btn){
+  if(btn)busy(btn,false);
+  var msg=(stat.kind==='message')?'Read the pasted message':('Read '+pl(stat.files||1,'file'));
+  if(stat.bad)msg+=' · '+pl(stat.bad,'unreadable file');
+  msg+=' · '+pl(stat.pours,'pour')+' updated · '+pl(stat.added,'reading')+' added';
+  if(stat.skipped)msg+=' · '+pl(stat.skipped,'reading')+' already present';
+  if(stat.missing)msg+=' · '+pl(stat.missing,'pour')+' not found in the log';
+  var el=$('impResMsg');
+  if(el){el.className='msg '+(stat.added?'ok':'err');el.textContent=msg}
+  toast(stat.added?('Added '+pl(stat.added,'reading')+' from technicians ✔'):'No new readings',stat.added?'ok':'err');
+  renderToday();updateDiag();refreshLists();
+  if($('logList')&&!$('pgLog').classList.contains('hide'))logRefresh();
+}
+function importResultsText(){
+  var box=$('pasteRes'),btn=$('pasteResBtn');
+  var t=String((box&&box.value)||'').trim();
+  var el=$('impResMsg');
+  if(!t){
+    if(el){el.className='msg err';el.textContent='Paste the technician message first'}
+    toast('Nothing pasted','err');return;
+  }
+  var p=parseResultsCode(t);
+  if(!p.ok){
+    var m=p.reason==='missing'
+      ? 'No results code in that message. Copy the whole message, including the last line that starts with CRUSH1.'
+      : 'The code line in that message is damaged. Ask the technician to send it again.';
+    if(el){el.className='msg err';el.textContent=m}
+    toast('Nothing imported','err');
+    return;
+  }
+  busy(btn,true);
+  var stat={pours:0,added:0,skipped:0,missing:0,files:1,bad:0,kind:'message'};
+  mergeResultsFile(p.d,stat);
+  if(box)box.value='';
+  resImportDone(stat,btn);
 }
 function importResultsFiles(files){
   var list=[].slice.call(files||[]);
@@ -2451,28 +2844,47 @@ function importResultsFiles(files){
   busy(btn,true);
   var idx=0;
   function finish(){
-    busy(btn,false);
-    var msg='Read '+pl(stat.files,'file');
-    if(stat.bad)msg+=' · '+pl(stat.bad,'invalid file');
-    msg+=' · '+pl(stat.pours,'pour')+' updated \u00b7 '+pl(stat.added,'reading')+' added';
-    if(stat.skipped)msg+=' · '+pl(stat.skipped,'reading')+' already present';
-    if(stat.missing)msg+=' · '+pl(stat.missing,'pour')+' not found in the log';
-    var el=$('impResMsg');
-    if(el){el.className='msg '+(stat.added?'ok':'err');el.textContent=msg}
-    toast(stat.added?('Added '+pl(stat.added,'reading')+' from technicians ✔'):'No new readings',stat.added?'ok':'err');
-    renderToday();updateDiag();refreshLists();
-    if($('logList')&&!$('pgLog').classList.contains('hide'))logRefresh();
+    resImportDone(stat,$('impResBtn'));
+  }
+  function takeFile(d,info){
+    if(!d||!Array.isArray(d.pours)||!d.pours.length){stat.bad++;return}
+    if(info&&info.tech&&(!d.tech||d.tech==='technician'))d.tech=info.tech;
+    if(info&&info.at&&!d.at)d.at=info.at;
+    mergeResultsFile(d,stat);
+    stat.files++;
   }
   function next(){
     if(idx>=list.length){finish();return}
     var f=list[idx++];
+    var isXls=/\.xlsx?$/i.test(f.name||'')||/spreadsheetml/.test(f.type||'');
+    if(isXls){
+      var fx=new FileReader();
+      fx.onload=function(){
+        var p=null;
+        try{p=XLSXREAD.read(fx.result)}catch(e){p=null}
+        if(!p||!p.then){stat.bad++;next();return}
+        p.then(function(sheets){
+          var d=null,info={};
+          (sheets||[]).forEach(function(sh){
+            if(!sh)return;
+            if(/^info$/i.test(sh.name||''))info=parseInfoSheet(sh.rows);
+            if(!d&&/^results$/i.test(sh.name||''))d=parseResultsSheet(sh.rows);
+          });
+          if(!d)(sheets||[]).forEach(function(sh){if(!d&&sh)d=parseResultsSheet(sh.rows)});
+          takeFile(d,info);
+          next();
+        }).catch(function(){stat.bad++;next()});
+      };
+      fx.onerror=function(){stat.bad++;next()};
+      fx.readAsArrayBuffer(f);
+      return;
+    }
     var fr=new FileReader();
     fr.onload=function(){
       try{
         var d=JSON.parse(String(fr.result));
         if(!d||!Array.isArray(d.pours))throw new Error('bad');
-        mergeResultsFile(d,stat);
-        stat.files++;
+        takeFile(d,null);
       }catch(e){stat.bad++}
       next();
     };
@@ -2958,6 +3370,7 @@ function init(){
     e.target.value='';
   });
   if($('impResBtn'))$('impResBtn').onclick=function(){$('impResIn').click()};
+  if($('pasteResBtn'))$('pasteResBtn').onclick=importResultsText;
   if($('impResIn'))$('impResIn').addEventListener('change',function(e){
     var fs=e.target.files;
     if(fs&&fs.length)importResultsFiles(fs);
