@@ -832,6 +832,13 @@ nav .tab{font-size:13.5px;padding:12px 2px}
         <div class="small" style="margin-top:9px;line-height:1.7">One ZIP: every report as a PDF, in a <b>7-day</b> folder and a <b>28-day</b> folder, plus <b>data.json</b> with every pour, reading, photo, setting and team code. Restore reads the ZIP or a JSON file. Keep it off the phone; nothing inside is encrypted.</div>
         <div class="msg" id="bakMsg2" style="margin-top:6px"></div>
       </div>
+      <div class="card" id="countCard">
+        <h3 style="margin-bottom:4px">Counting starts</h3>
+        <div class="small" id="cfLine" style="line-height:1.7;margin-bottom:8px">Counting starts 20/12/2026 (Sunday). Pours cast before that day stay in the log and in Results, but are never counted as due, late or missing. Move the date back to count them again.</div>
+        <input id="sCountFrom" type="date" dir="ltr" style="text-align:left">
+        <button class="ok" id="cfSave" style="margin-top:10px">Save date</button>
+        <div class="msg" id="cfMsg" style="margin-top:6px"></div>
+      </div>
       <div class="card">
         <h3 style="margin-bottom:4px">Late crushings — reminder</h3>
         <div class="small" id="notifState" style="font-weight:700;margin-bottom:10px">—</div>
@@ -1283,9 +1290,9 @@ if(typeof window!=='undefined')window.XLSXREAD=api;
    Fugro — Cube Crushing (offline single file)
    v80 · build 2026-12-14 · rebuilt report layout · English UI · 5 tabs · grade-based target · watermark · photos sheet · built-in stamp · no network
    =========================================================== */
-var PKEY='pours_v4',PBAK='pours_v4_bak',CKEY='cfg_v4',VERSION='v106';
+var PKEY='pours_v4',PBAK='pours_v4_bak',CKEY='cfg_v4',VERSION='v108';
 try{if(!window.__SRC)window.__SRC='<!DOCTYPE html>\n'+document.documentElement.outerHTML}catch(e){}
-var CFG={cube:150,unit:'kN',r7:0.75,vrule:'spec',spread:10,fcuMinus:3,m2:1,m3:2,m4:3,margin:0,m4Est:0.5,trialMin:5,perDay:1,sampleCubes:6,sample7:3,sample28:3,m3Crit:10,m3Int:50,m3Heavy:100,ecpMin:90,ecp3:100,ecp5:5,ecpExcl:20,coreAvg:75,coreSingle:65,use5:1,useExcl:1,first:50,step:100,perGroup:3,recips:'',admin:'+201022157509',rule:'custom',singleBoth:false,pin:'1234',mode:'tech',techStation:'',techCode:'1111',qcCode:'2468',active:false,techName:'',techs:[],logMeta:null,pClient:'CCC JV Rowad',pLoc:'Ras El-Hekma Wadi Yemm-Area 2',pCons:'Hill',pOwner:'MODON',pSup:'Reliance',pTestBy:'Mohamed Karm',pSupBy:'Mohamed Fakeh',pMachine:'425070307',pWirPre:'WIR-1296-CIVIL-',pReqKG:400,qcSel:'',qcName:'',people:[]};
+var CFG={cube:150,unit:'kN',r7:0.75,vrule:'spec',spread:10,fcuMinus:3,m2:1,m3:2,m4:3,margin:0,m4Est:0.5,trialMin:5,perDay:1,sampleCubes:6,sample7:3,sample28:3,m3Crit:10,m3Int:50,m3Heavy:100,ecpMin:90,ecp3:100,ecp5:5,ecpExcl:20,coreAvg:75,coreSingle:65,use5:1,useExcl:1,first:50,step:100,perGroup:3,recips:'',admin:'+201022157509',rule:'custom',singleBoth:false,pin:'1234',mode:'tech',techStation:'',techCode:'1111',qcCode:'2468',active:false,techName:'',techs:[],logMeta:null,pClient:'CCC JV Rowad',pLoc:'Ras El-Hekma Wadi Yemm-Area 2',pCons:'Hill',pOwner:'MODON',pSup:'Reliance',pTestBy:'Mohamed Karm',pSupBy:'Mohamed Fakeh',pMachine:'425070307',pWirPre:'WIR-1296-CIVIL-',pReqKG:400,countFrom:'2026-12-20',qcSel:'',qcName:'',people:[]};
 var $=function(id){return document.getElementById(id)};
 function esc(s){return String(s===null||s===undefined?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 
@@ -1530,7 +1537,11 @@ function migrateWir(){
   }
   saveC();
 }
-function loadC(){try{var c=JSON.parse(STORE.get(CKEY)||'{}');for(var k in c)if(c[k]!==undefined)CFG[k]=c[k]}catch(e){}}
+function loadC(){try{var c=JSON.parse(STORE.get(CKEY)||'{}');for(var k in c)if(c[k]!==undefined)CFG[k]=c[k]}catch(e){}
+  if(!CFG.cfSet&&String(CFG.countFrom||'')==='2026-12-14')CFG.countFrom='2026-12-20';}
+function cfDMY(v){var p=String(v||'').split('-');return p.length===3?(p[2]+'/'+p[1]+'/'+p[0]):String(v||'')}
+function cfDay(v){try{var d=new Date(String(v)+'T00:00:00');return isNaN(d.getTime())?'':d.toLocaleDateString('en-GB',{weekday:'long'})}catch(e){return ''}}
+function cfLineTxt(v){var dy=cfDay(v);return 'Counting starts '+cfDMY(v)+(dy?' ('+dy+')':'')+'. Pours cast before that day stay in the log and in Results, but are never counted as due, late or missing. Move the date back to count them again.'}
 function saveC(){var ok=STORE.set(CKEY,JSON.stringify(CFG));markSaved(ok);return ok}
 
 /* ---------------- toast ---------------- */
@@ -1699,9 +1710,12 @@ function verdictOf(p,age,avg){
 var FILTER_DATE=null,CUR_ID=null,ENTRY_AGE=7;
 
 function dueDate(p,age){return addDays(p.date,age)}
+/* counting starts: pours cast before this date are kept and printed, never counted as due, late or missing */
+function countFrom(){return String(CFG.countFrom||'2026-12-20').slice(0,10)}
+function isCounted(p){return !!p&&String(p.date||'')>=countFrom()}
 function overdueItems(){
   var today=todayISO(),out=[];
-  loadP().filter(function(p){return !p.hide}).forEach(function(p){
+  loadP().filter(function(p){return !p.hide&&isCounted(p)}).forEach(function(p){
     [7,28].forEach(function(ag){
       var d=dueDate(p,ag);
       if(d<today&&pourStats(p,ag).n===0)out.push({p:p,age:ag,due:d,days:Math.round((new Date(today+'T00:00:00')-new Date(d+'T00:00:00'))/86400000)});
@@ -1711,13 +1725,14 @@ function overdueItems(){
   return out;
 }
 function lateInfo(p,age){
+  if(!isCounted(p))return null;
   var e=((p&&p.entered)||{})[String(age)];if(!e)return null;
   var d=dueDate(p,age),day=String(e).slice(0,10);
   if(!(day>d))return null;
   return {days:Math.round((new Date(day+'T00:00:00')-new Date(d+'T00:00:00'))/86400000),at:e};
 }
 function dueOn(date){
-  var a=loadP().filter(function(p){return !p.hide});
+  var a=loadP().filter(function(p){return !p.hide&&isCounted(p)});
   if(!isAdmin()&&CFG.techStation)a=a.filter(function(p){return p.station===CFG.techStation});
   return {
     d7:a.filter(function(p){return addDays(p.date,7)===date}),
@@ -1726,7 +1741,7 @@ function dueOn(date){
   };
 }
 function defaultDate(){
-  var a=loadP().filter(function(p){return !p.hide});
+  var a=loadP().filter(function(p){return !p.hide&&isCounted(p)});
   var today=todayISO();
   if(!a.length)return today;
   var set={};
@@ -1741,13 +1756,14 @@ function defaultDate(){
 }
 function nextDueDate(a){
   var today=todayISO(),best=null;
+  a=a.filter(function(p){return isCounted(p)});
   a.forEach(function(p){[p.date,addDays(p.date,7),addDays(p.date,28)].forEach(function(d){if(d>today&&(!best||d<best))best=d})});
   return best;
 }
 
 /* ---------------- date chips (admin) ---------------- */
 function renderDates(){
-  var all=loadP().filter(function(p){return !p.hide});
+  var all=loadP().filter(function(p){return !p.hide&&isCounted(p)});
   var set={};
   all.forEach(function(p){set[p.date]=1;set[addDays(p.date,7)]=1;set[addDays(p.date,28)]=1});
   var today0=todayISO(),horizon=addDays(today0,14);
@@ -2950,6 +2966,21 @@ function renderWaButtons(){
   });
 }
 /* ---------------- settings ---------------- */
+function saveCountFrom(){
+  var el=$('sCountFrom'),m=$('cfMsg');
+  var v=String((el&&el.value)||'').trim();
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(v)){if(m){m.className='msg err';m.textContent='Pick a date first'}return}
+  CFG.countFrom=v;CFG.cfSet=1;saveC();
+  if($('cfLine'))$('cfLine').textContent=cfLineTxt(v);
+  if(m){m.className='msg ok';m.textContent='Saved — counting starts '+cfDMY(v)+(cfDay(v)?(' ('+cfDay(v)+')'):'')+' ✔'}
+  toast('Counting starts '+fmtDate(v),'ok');
+  try{renderToday()}catch(e){}
+  try{paintLateBadges();paintLateBan()}catch(e){}
+  try{if($('logList'))logRefresh()}catch(e){}
+  try{if($('qcList'))paintQcList()}catch(e){}
+  try{if($('resList')&&isAdmin())renderResults()}catch(e){}
+  try{if($('qcFind'))renderQcFind(true)}catch(e){}
+}
 function renderSettings(){
   if(!$('sCube'))return;
   bakWhenTxt();renderCemChips();fillCem();
@@ -2962,6 +2993,13 @@ function renderSettings(){
   if($('vruleRef'))$('vruleRef').textContent=ruleRef();
   $('sRecips').value=CFG.recips||'';
   $('sPin').value=CFG.pin||'1234';
+  if($('sCountFrom')){
+    $('sCountFrom').value=countFrom();
+    if($('cfLine'))$('cfLine').textContent=cfLineTxt(countFrom());
+    if($('sCountFrom').dataset.w!=='1'){$('sCountFrom').dataset.w='1';
+      $('sCountFrom').oninput=function(){if($('cfLine'))$('cfLine').textContent=cfLineTxt(this.value)}}
+  }
+  if($('cfSave')&&$('cfSave').dataset.w!=='1'){$('cfSave').dataset.w='1';$('cfSave').onclick=saveCountFrom}
   $('sTechSt').value=CFG.techStation||'';
   $('sTechCode').value=CFG.techCode||'1111';
   if($('sQcCode'))$('sQcCode').value=CFG.qcCode||'2468';
@@ -3424,11 +3462,13 @@ function logBuild(){
   LOG.rows=a.map(function(p){
     var g=groupsForAge(p),exp=g*CFG.perGroup;
     var n7=pourStats(p,7).n,n28=pourStats(p,28).n;
-    var miss=Math.max(0,exp-n7)+Math.max(0,exp-n28);
+    var _td=todayISO();
+    var miss=(dueDate(p,7)<=_td?Math.max(0,exp-n7):0)+(dueDate(p,28)<=_td?Math.max(0,exp-n28):0);
     var ym=String(p.date||'').slice(0,7);
     var m=mm[ym];
     if(!m){m={ym:ym,pours:0,m3:0,miss:0,done:0};mm[ym]=m;order.push(ym)}
-    m.pours++;m.m3+=(p.qty||0);m.miss+=miss;
+    m.pours++;m.m3+=(p.qty||0);
+    if(isCounted(p)){m.miss+=miss;m.cnt=(m.cnt||0)+1}else m.old=(m.old||0)+1;
     if(n7>=exp&&n28>=exp)m.done++;
     return {p:p,g:g,exp:exp,n7:n7,n28:n28,miss:miss,done:(n7>=exp&&n28>=exp),none:(n7+n28===0),ym:ym,
       key:(String(p.pourNo||'')+' '+String(p.elName||'')+' '+String(p.elType||'')+' '+String(p.station||'')).toLowerCase()};
@@ -3448,7 +3488,7 @@ function logMonthEl(m){
     '<div class="mbar"><i style="width:'+pct+'%"></i></div>'+
     '<div class="mcard-bot">'+
       '<span class="mnum">'+num(m.pours)+' '+(Number(m.pours)===1?'pour':'pours')+'</span>'+
-      (m.miss?('<span class="lstat part">'+num(m.miss)+' missing readings</span>'):'<span class="lstat ok">complete</span>')+
+      (!m.cnt?('<span class="lstat none">before counting start</span>'):(m.miss?('<span class="lstat part">'+num(m.miss)+' missing readings</span>'):'<span class="lstat ok">'+(m.done>=m.cnt?'complete':'on schedule')+'</span>'))+
     '</div>';
   d.onclick=function(){logOpenMonth(m.ym)};
   return d;
@@ -3498,6 +3538,8 @@ function logRowEl(r){
   var p=r.p;
   var cls=r.done?'ok':(r.none?'none':'part');
   var txt=r.done?'complete':(r.none?'No readings':'missing '+r.miss);
+  if(!isCounted(p)){cls=r.done?'ok':'none';txt=r.done?'complete':((r.n7+r.n28)?(num(r.n7+r.n28)+' readings'):'before counting start');}
+  else if(!r.done&&!r.none&&!r.miss){cls='ok';txt='up to date';}
   var d=document.createElement('div');
   d.className='crow'+(r.done?' done':'');
   d.innerHTML='<div class="crow-top"><b>'+esc(p.elName||p.elType||'—')+'</b><span class="lstat '+cls+'">'+txt+'</span></div>'+
@@ -6225,8 +6267,9 @@ function paintQcList(){
   if(!list.length)h+='<div class="empty" style="margin-top:8px"><b>No pour matches</b>Try another number, or clear the dates</div>';
   var shown=list.slice(0,12);
   shown.forEach(function(p){
-    var chips='';
-    [7,28].forEach(function(ag){
+    var chips='',_has=(pourStats(p,7).n+pourStats(p,28).n)>0;
+    if(!isCounted(p)&&!_has){chips='<span class="chip">before counting start</span>';}
+    else [7,28].forEach(function(ag){
       var tot=groupsForAge(p,ag)*CFG.perGroup,done=pourStats(p,ag).n;
       chips+='<span class="'+((tot&&done>=tot)?'ok-chip':'chip')+'">'+ag+'d '+(done?done:'0')+'/'+tot+'</span>';
     });
