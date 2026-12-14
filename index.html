@@ -185,7 +185,48 @@ button.ghost.loading::after{border-color:rgba(0,58,112,.2);border-top-color:#003
 .tcard .donetag{background:#e6f4ea;color:#0f7a34;border-radius:8px;padding:5px 10px;font-size:12px;font-weight:700}
 /* entry */
 .tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:8px}
-#cubeTbl td input{padding:10px 4px;font-size:16px}
+#cubeTbl td input{padding:10px 4px;font-size:16px;min-width:64px;text-align:center;font-variant-numeric:tabular-nums;letter-spacing:.3px}
+#qbTbl td input{padding:10px 4px;font-size:16px;min-width:64px;text-align:center;font-variant-numeric:tabular-nums;letter-spacing:.3px}
+#cubeTbl td,#qbTbl td{vertical-align:middle}
+#cubeTbl td.s .sp{display:block;font-size:10.5px;font-weight:700;color:#7b8b99;margin-top:1px;line-height:1.2}
+#cubeTbl td.s .sp.lo{color:#c0392b}
+.techmode #cubeTbl td.s .sv{font-size:20px}
+.techmode #cubeTbl td.s .sp{font-size:12px}
+#cubeTbl td.ag{min-width:32px}
+#cubeTbl td.grp,#qbTbl td.grp{min-width:34px}
+#cubeTbl td.cn,#qbTbl td.cn{min-width:24px}
+/* narrow phones: one cube per block instead of six squeezed columns */
+@media(max-width:480px){
+  .tblwrap{overflow-x:visible}
+  #cubeTbl,#qbTbl{display:block;border:0;background:none}
+  #cubeTbl thead,#qbTbl thead{display:none}
+  #cubeTbl tbody,#qbTbl tbody{display:block}
+  #cubeTbl tr.lowrow,#qbTbl tr.lowrow{background:#fff6f4;border-color:#e8b4ab}
+  #cubeTbl tr,#qbTbl tr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;border:1px solid #e2ebf3;border-radius:12px;margin:0 0 9px;padding:8px 10px;background:#fff}
+  #cubeTbl td,#qbTbl td{display:flex;align-items:center;gap:8px;width:100%;padding:2px 0;border:0;background:none}
+  #cubeTbl td.ag,#cubeTbl td.grp,#cubeTbl td.cn,#qbTbl td.grp,#qbTbl td.cn{width:auto;flex:0 0 auto;font-size:11.5px;font-weight:800;color:#123a5c;background:#eaf2fb;border-radius:7px;padding:3px 9px;letter-spacing:.3px}
+  #cubeTbl td.ag,#cubeTbl td.grp,#cubeTbl td.cn,#qbTbl td.grp,#qbTbl td.cn{gap:0}
+  #cubeTbl td.grp::before,#qbTbl td.grp::before{content:"group\00a0"}
+  #cubeTbl td.cn::before,#qbTbl td.cn::before{content:"#"}
+  #cubeTbl td.ag::after{content:"d"}
+  #cubeTbl td[data-lbl]::before,#qbTbl td[data-lbl]::before{content:attr(data-lbl);flex:0 0 74px;font-size:11.5px;font-weight:700;color:#6b7d8d}
+  #cubeTbl td input,#qbTbl td input{flex:1 1 auto;width:100%;min-width:0;font-size:17px;padding:9px 6px;text-align:center}
+  .techmode #cubeTbl td input{font-size:19px;font-weight:700;min-height:54px;padding:12px 8px;letter-spacing:.5px}
+  .techmode #cubeTbl td[data-lbl]::before{flex:0 0 84px;font-size:12.5px;color:#42586b}
+  .techmode #cubeTbl td.ag,.techmode #cubeTbl td.grp,.techmode #cubeTbl td.cn{font-size:12.5px;padding:4px 10px}
+  .techmode #cubeTbl tr{padding:10px 12px;margin-bottom:11px}
+  #cubeTbl td.s,#qbTbl td.qbS{justify-content:flex-start;flex-wrap:wrap}
+  #cubeTbl td.s .sv,#qbTbl td.qbS{font-size:16px;font-weight:800;color:#123a5c}
+  #cubeTbl td.s .sp{display:inline-block;font-size:11px;margin:0 0 0 7px;color:#7b8b99}
+  #cubeTbl td.pt,#cubeTbl td.ph{width:100%}
+  #cubeTbl td.pt .ptbtn{width:46px;min-height:40px}
+  #cubeTbl td.ph .phbtn{width:40px;min-height:38px}
+  #cubeTbl td.ph .phdel{width:30px;min-height:38px}
+  #cubeTbl tr.gavg{display:flex;justify-content:space-between;gap:10px;background:#f2f7fb;border-color:#dbe7f1;padding:8px 10px}
+  #cubeTbl tr.gavg td{width:auto;flex:1 1 auto;font-size:12.5px;font-weight:800;color:#123a5c;padding:0}
+  #cubeTbl tr.gavg td.ga{flex:0 0 auto;font-size:15px}
+  #cubeTbl tr.gavg td:empty{display:none}
+}
 .techmode #cubeTbl td input{min-height:52px;font-size:18px;font-weight:700}
 .techmode #cubeTbl th{font-size:11px}
 .sum{transition:background var(--t),color var(--t)}
@@ -259,6 +300,14 @@ nav .tab{font-size:13.5px;padding:12px 2px}
 .lfilterbtn{width:auto;min-height:46px;padding:0 14px;margin:0;white-space:nowrap;font-size:14px;display:flex;align-items:center;gap:6px}
 .fnum{background:var(--pri);color:#fff;border-radius:9px;padding:1px 7px;font-size:11.5px}
 
+/* v113 low-reading alert */
+.lowbox{display:none;margin:8px 0;padding:10px 12px;border:1px solid #e8b4ab;border-left:5px solid #c0392b;border-radius:10px;background:#fdecea;color:#8a2b22;font-size:13px;line-height:1.5}
+.lowbox.on{display:block}
+.lowbox b{display:block;font-size:13.5px;margin-bottom:3px;color:#a5281c;line-height:1.35}
+.lowbox .lw{margin-top:5px;font-weight:700}
+.lowbox .lw span{font-weight:800;color:#5e2018}
+tr.lowrow{background:#fff6f4}
+tr.lowrow td.s .sv{color:#c0392b!important;font-weight:900}
 /* log: months + compact rows */
 .mcard{background:#fff;border:1px solid var(--line);border-radius:13px;padding:13px;margin-bottom:10px;box-shadow:var(--sh);transition:background var(--t)}
 .mcard:active{background:#f2f8fc}
@@ -655,7 +704,7 @@ nav .tab{font-size:13.5px;padding:12px 2px}
           <div><label style="margin-top:0">Unit</label><select id="entryUnit"><option value="kN">kN</option><option value="t">tonne</option><option value="kg">kg</option></select></div>
           <div><label style="margin-top:0">Cube size</label><select id="entryDim"><option value="150">15 cm</option><option value="100">10 cm</option></select></div>
         </div>
-        <div class="hint">Load on the machine in kN · cube weight in grams from the scale</div>
+        <div class="hint">Load in kN · cube weight in g · press Next to move down</div>
         <div id="lateNote" class="hint" style="display:none;background:#fff8f7;border-color:#efc9c4;color:#8a2b22"></div>
         <div class="tblwrap">
         <table id="cubeTbl">
@@ -665,6 +714,7 @@ nav .tab{font-size:13.5px;padding:12px 2px}
         </div>
         <div class="gdone" id="gDone"></div>
         <div class="sum" id="entrySum" style="margin:8px 0">—</div>
+        <div class="lowbox" id="entryLow"></div>
         <div class="verdict na" id="entryVerdict">—</div>
         <div id="entrySpread"></div>
         <button class="ok" id="saveEntryBtn">Save results</button>
@@ -696,7 +746,7 @@ nav .tab{font-size:13.5px;padding:12px 2px}
       <div class="credit">
         <div class="credit-name">Designed & developed by Eng. Mohamed Fakeh</div>
         <div class="credit-meta">Fugro Laboratory · Concrete Testing</div>
-        <div class="credit-meta"><span id="ver">v111</span> · <span id="buildDate">14 Dec 2026</span></div>
+        <div class="credit-meta"><span id="ver">v116</span> · <span id="buildDate">14 Dec 2026</span></div>
       </div>
       <div class="footline" style="margin-top:10px"><span id="techBadge" class="badge">Technician</span> · <span id="modeLink" class="modelink">Admin sign-in</span></div>
     </div>
@@ -722,7 +772,6 @@ nav .tab{font-size:13.5px;padding:12px 2px}
     </div>
     <div id="qcReview" class="qc-review"></div>
     <div class="qc-actions"><button class="ok" id="qcExp">Download PDF</button><button class="ghost" id="qcXls">Excel</button></div>
-    <div id="qcBack"></div>
     <div id="qcBody"></div>
     <div id="qcNotes" class="qc-notes"></div>
   </div>
@@ -872,17 +921,17 @@ nav .tab{font-size:13.5px;padding:12px 2px}
         <div><label>Load unit</label><select id="sUnit"><option value="kN">kN</option><option value="t">tonne</option><option value="kg">kg</option></select></div>
       </div>
       <div class="row">
-        <div><label>7-day ratio</label><input id="sR7" type="number" step="0.05" inputmode="decimal"></div>
+        <div><label>7-day result ≥ ratio of fcu (0.80 = 80%)</label><input id="sR7" type="number" step="0.05" inputmode="decimal"></div>
         <div><label>Cubes per group</label><input id="sPer" type="number" inputmode="numeric"></div>
       </div>
       <div class="card" style="margin-top:12px;background:#f6fafd">
         <h3 style="margin-bottom:4px">Rule sets</h3>
         <label style="margin-top:0">Rule set</label>
         <select id="sVrule">
+          <option value="ecp">My limits — 7-day 80% · 28-day 100% · 3-result average 100%</option>
           <option value="spec">Project spec — Section 03 30 00 (2.13)</option>
-          <option value="ecp">Egyptian Code — ECP 203/2025 (8-8)</option>
         </select>
-        <div class="small" style="line-height:1.8;margin-top:6px">The spec is stricter than the code on acceptance. The choice appears on the Results screen; every limit is editable here.</div>
+        <div class="small" style="line-height:1.8;margin-top:6px">Your own limits are the default since v114: 80% at 7 days, 100% at 28 days, and 100% for the 3-result average. The choice appears on the Results screen; every limit is editable here.</div>
         <div class="refbox" id="vruleRef" style="margin:8px 0 0"></div>
         <div class="small" style="line-height:1.8;margin-bottom:8px">Every number here feeds a verdict or a flag; defaults come from the spec — change them if you want.</div>
         <div class="row">
@@ -901,6 +950,15 @@ nav .tab{font-size:13.5px;padding:12px 2px}
           <div><label style="margin-top:0">Trial mix: fcu + (N/mm²)</label><input id="sTrialMin" type="number" step="0.5" inputmode="decimal"></div>
           <div><label style="margin-top:0">Spread limit (%)</label><input id="sSpread" type="number" step="1" inputmode="decimal"></div>
         </div>
+        <div class="row" style="margin-top:10px">
+          <div><label style="margin-top:0">Low reading — below MPa</label><input id="sLowAbs" type="number" step="0.5" inputmode="decimal"></div>
+          <div><label style="margin-top:0">Low reading — below % of group median</label><input id="sLowMed" type="number" step="5" inputmode="decimal"></div>
+        </div>
+        <div class="row">
+          <div><label style="margin-top:0">Low reading — below % of fcu</label><input id="sLowFcu" type="number" step="5" inputmode="decimal"></div>
+          <div></div>
+        </div>
+        <div class="small" style="line-height:1.8;margin-top:6px">A cube under any of these three is not a result: a red alert names the cube, shows its MPa, and says to check the load and the weight and break the spare cube. It never blocks saving, and it clears when the value is corrected.</div>
         <div class="small" style="line-height:1.8;margin-top:6px">When the gap between the highest and lowest reading in a group exceeds this percentage, a Crush a spare cube flag appears. It is the same 10% trial-mix criterion from the spec, used here as an indicator, not a verdict.</div>
         <div class="row" style="margin-top:10px">
           <div><label style="margin-top:0">Sample = cubes</label><input id="sSampleCubes" type="number" inputmode="numeric"></div>
@@ -919,9 +977,10 @@ nav .tab{font-size:13.5px;padding:12px 2px}
         <div class="small" style="line-height:1.8;margin-top:6px">Table (7) of the spec: critical elements (columns, cantilevers) one sample per 10 m³ · normal (beams, slabs, walls) per 50 m³ · large concrete (pile caps) per 100 m³ · and at least one sample every pour day. A sample is 6 cubes (3 at 7 days and 3 at 28).</div>
         <div class="small" style="font-weight:800;margin-top:12px;color:#123a5c">Egyptian Code ECP 203/2025 — 8-8</div>
         <div class="row">
-          <div><label style="margin-top:0">Group ≥ % of fcu</label><input id="sEcpMin" type="number" step="1" inputmode="decimal"></div>
-          <div><label style="margin-top:0">3 groups ≥ % of fcu</label><input id="sEcp3" type="number" step="1" inputmode="decimal"></div>
+          <div><label style="margin-top:0">28-day result ≥ % of fcu</label><input id="sReq28" type="number" step="1" inputmode="decimal"></div>
+          <div><label style="margin-top:0">Average of the last 3 results ≥ % of fcu</label><input id="sEcp3" type="number" step="1" inputmode="decimal"></div>
         </div>
+        <div class="small" style="line-height:1.8;margin-top:6px">Your three limits, nothing else: a 7-day result below 80% of fcu (the 7-day ratio above), a 28-day result below 100% of fcu, or the average of the last 3 results of the same grade and supplier (the current one included) below 100%. The code's 90% floor is not applied.</div>
         <div class="row">
           <div><label style="margin-top:0">Max % below fcu</label><input id="sEcp5" type="number" step="1" inputmode="decimal"></div>
           <div><label style="margin-top:0">Exclude cube &gt; avg + %</label><input id="sEcpExcl" type="number" step="1" inputmode="decimal"></div>
@@ -1298,9 +1357,9 @@ if(typeof window!=='undefined')window.XLSXREAD=api;
    Fugro — Cube Crushing (offline single file)
    v80 · build 2026-12-14 · rebuilt report layout · English UI · 5 tabs · grade-based target · watermark · photos sheet · built-in stamp · no network
    =========================================================== */
-var PKEY='pours_v4',PBAK='pours_v4_bak',CKEY='cfg_v4',VERSION='v111';
+var PKEY='pours_v4',PBAK='pours_v4_bak',CKEY='cfg_v4',VERSION='v116';
 try{if(!window.__SRC)window.__SRC='<!DOCTYPE html>\n'+document.documentElement.outerHTML}catch(e){}
-var CFG={cube:150,unit:'kN',r7:0.75,vrule:'spec',spread:10,fcuMinus:3,m2:1,m3:2,m4:3,margin:0,m4Est:0.5,trialMin:5,perDay:1,sampleCubes:6,sample7:3,sample28:3,m3Crit:10,m3Int:50,m3Heavy:100,ecpMin:90,ecp3:100,ecp5:5,ecpExcl:20,coreAvg:75,coreSingle:65,use5:1,useExcl:1,first:50,step:100,perGroup:3,recips:'',admin:'+201022157509',rule:'custom',singleBoth:false,pin:'1234',mode:'tech',techStation:'',techCode:'1111',qcCode:'2468',active:false,techName:'',techs:[],logMeta:null,pClient:'CCC JV Rowad',pLoc:'Ras El-Hekma Wadi Yemm-Area 2',pCons:'Hill',pOwner:'MODON',pSup:'Reliance',pTestBy:'Mohamed Karm',pSupBy:'Mohamed Fakeh',pMachine:'425070307',pWirPre:'WIR-1296-CIVIL-',pReqKG:400,countFrom:'2026-12-20',appUrl:'https://mohamedfakeh23-ops.github.io/crushing/',qcSel:'',qcName:'',people:[]};
+var CFG={cube:150,unit:'kN',r7:0.8,vrule:'ecp',spread:10,lowAbs:5,lowMed:50,lowFcu:30,fcuMinus:3,m2:1,m3:2,m4:3,margin:0,m4Est:0.5,trialMin:5,perDay:1,sampleCubes:6,sample7:3,sample28:3,m3Crit:10,m3Int:50,m3Heavy:100,req28:100,ecpMin:90,ecp3:100,ecp5:5,ecpExcl:20,coreAvg:75,coreSingle:65,use5:1,useExcl:1,first:50,step:100,perGroup:3,recips:'',admin:'+201022157509',rule:'custom',singleBoth:false,pin:'1234',mode:'tech',techStation:'',techCode:'1111',qcCode:'2468',active:false,techName:'',techs:[],logMeta:null,pClient:'CCC JV Rowad',pLoc:'Ras El-Hekma Wadi Yemm-Area 2',pCons:'Hill',pOwner:'MODON',pSup:'Reliance',pTestBy:'Mohamed Karm',pSupBy:'Mohamed Fakeh',pMachine:'425070307',pWirPre:'WIR-1296-CIVIL-',pReqKG:400,countFrom:'2026-12-20',appUrl:'https://mohamedfakeh23-ops.github.io/crushing/',qcSel:'',qcName:'',people:[]};
 var $=function(id){return document.getElementById(id)};
 function esc(s){return String(s===null||s===undefined?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 
@@ -1546,7 +1605,9 @@ function migrateWir(){
   saveC();
 }
 function loadC(){try{var c=JSON.parse(STORE.get(CKEY)||'{}');for(var k in c)if(c[k]!==undefined)CFG[k]=c[k]}catch(e){}
-  if(!CFG.cfSet&&String(CFG.countFrom||'')==='2026-12-14')CFG.countFrom='2026-12-20';}
+  if(!CFG.cfSet&&String(CFG.countFrom||'')==='2026-12-14')CFG.countFrom='2026-12-20';
+  /* v114: the verdict now follows ECP 203/2025 plus his own 100% requirement — migrate an existing install once */
+  if(CFG.ruleMig!==114){CFG.ruleMig=114;CFG.vrule='ecp';CFG.r7=0.8;try{saveC()}catch(e){}}}
 function cfDMY(v){var p=String(v||'').split('-');return p.length===3?(p[2]+'/'+p[1]+'/'+p[0]):String(v||'')}
 function cfDay(v){try{var d=new Date(String(v)+'T00:00:00');return isNaN(d.getTime())?'':d.toLocaleDateString('en-GB',{weekday:'long'})}catch(e){return ''}}
 function cfLineTxt(v){var dy=cfDay(v);return 'Counting starts '+cfDMY(v)+(dy?' ('+dy+')':'')+'. Pours cast before that day stay in the log and in Results, but are never counted as due, late or missing. Move the date back to count them again.'}
@@ -2009,12 +2070,12 @@ function openEntry(id,age){
         var hasR=!isNaN(parseFloat(cur[1])),lockR=hasR&&!adm;
         var tr=document.createElement('tr');
         tr.dataset.age=ag;tr.dataset.g=gi;tr.dataset.i=i;tr.dataset.pat=patOf(cur);
-        tr.innerHTML=(adm?'<td class="ag a'+ag+'">'+ag+'</td>':'')+'<td>'+gi+'</td><td>'+(i+1)+'</td>'+
-          '<td><input type="number" inputmode="decimal" class="l" value="'+(cur[1]||'')+'" placeholder="'+CFG.unit+'" aria-label="Machine reading"'+(lockR?' disabled':'')+'></td>'+
-          '<td><input type="number" inputmode="decimal" class="w" value="'+(cur[0]||'')+'" placeholder="g" aria-label="Cube weight"'+(lockR?' disabled':'')+'></td>'+
-          '<td class="s"><span class="sv">—</span><span class="rt"></span></td>'+
-          '<td class="pt"><button type="button" class="ptbtn'+(patOf(cur)?' has':'')+'" aria-label="Crushing pattern">'+(patOf(cur)?('<b>'+patOf(cur)+'</b>'+patThumb(patOf(cur))):'<span class="ptnone">+</span>')+'</button></td>'+
-          '<td class="ph"><div class="phw"><button type="button" class="phbtn" aria-label="Cube photo">📷</button><button type="button" class="phdel hide" aria-label="Remove photo">✕</button></div></td>';
+        tr.innerHTML=(adm?'<td class="ag a'+ag+'">'+ag+'</td>':'')+'<td class="grp">'+gi+'</td><td class="cn">'+(i+1)+'</td>'+
+          '<td data-lbl="Load"><input type="number" inputmode="decimal" class="l" value="'+(cur[1]||'')+'" placeholder="'+CFG.unit+'" aria-label="Machine reading"'+(lockR?' disabled':'')+'></td>'+
+          '<td data-lbl="Weight (g)"><input type="number" inputmode="decimal" class="w" value="'+(cur[0]||'')+'" placeholder="g" aria-label="Cube weight"'+(lockR?' disabled':'')+'></td>'+
+          '<td class="s" data-lbl="MPa"><span class="sv">—</span><span class="sp"></span><span class="rt"></span></td>'+
+          '<td class="pt" data-lbl="Pattern"><button type="button" class="ptbtn'+(patOf(cur)?' has':'')+'" aria-label="Crushing pattern">'+(patOf(cur)?('<b>'+patOf(cur)+'</b>'+patThumb(patOf(cur))):'<span class="ptnone">+</span>')+'</button></td>'+
+          '<td class="ph" data-lbl="Photo"><div class="phw"><button type="button" class="phbtn" aria-label="Cube photo">📷</button><button type="button" class="phdel hide" aria-label="Remove photo">✕</button></div></td>';
         (function(a,g,ix,row){
           row.querySelector('.phbtn').onclick=function(){phPick(a,g,ix)};
           row.querySelector('.phdel').onclick=function(){phDel(a,g,ix,this)};
@@ -2032,8 +2093,17 @@ function openEntry(id,age){
     inp.addEventListener('input',function(){markDirty();inp.classList.remove('bad');recalcEntry()});
     inp.addEventListener('keydown',function(e){
       if(e.key==='Enter'){e.preventDefault();
-        var vis=[].slice.call(tb.querySelectorAll('input')).filter(function(x){return x.offsetParent!==null});
-        var idx=vis.indexOf(inp);if(idx>=0&&vis[idx+1])vis[idx+1].focus();
+        var vis=[].slice.call(tb.querySelectorAll('input')).filter(function(x){return x.offsetParent!==null&&!x.disabled});
+        var idx=vis.indexOf(inp);
+        if(idx>=0&&vis[idx+1]){
+          vis[idx+1].focus();
+          try{vis[idx+1].select()}catch(e2){}
+          if(vis[idx+1].scrollIntoView)vis[idx+1].scrollIntoView({block:'center'});
+        }else{
+          /* v116: the last reading hands over to Save */
+          var sb=$('saveEntryBtn');
+          if(sb){sb.focus();if(sb.scrollIntoView)sb.scrollIntoView({block:'center'})}
+        }
       }
     });
   });
@@ -2052,6 +2122,21 @@ function openEntry(id,age){
   setTimeout(function(){
     if($('entryCard').scrollIntoView)$('entryCard').scrollIntoView({behavior:'smooth',block:'start'});
   },60);
+  /* v116: the technician lands on the first empty reading, keyboard already up */
+  if(!adm){
+    setTimeout(function(){
+      var first=null;
+      tb.querySelectorAll('tbody tr').forEach(function(tr){
+        if(first||tr.dataset.avg||!tr.dataset.age||tr.style.display==='none')return;
+        var li=tr.querySelector('input.l');
+        if(li&&!li.disabled&&!li.value)first=li;
+      });
+      if(first){
+        try{first.focus();first.select()}catch(e){}
+        if(first.scrollIntoView)first.scrollIntoView({block:'center'});
+      }
+    },260);
+  }
 }
 function patPick(tr,btn){
   var cur=tr.dataset.pat||'',src=(TPLIMG.cubes&&TPLIMG.cubes.src)||'';
@@ -2093,11 +2178,23 @@ function readEntry(){
 }
 function recalcEntry(){
   var data=readEntry(),tb=$('cubeTbl');
+  var _pc=loadP().filter(function(x){return x.id===CUR_ID})[0];
+  var _fcuC=fcuOf(_pc);
   tb.querySelectorAll('tbody tr').forEach(function(tr){
     if(tr.dataset.avg||!tr.dataset.age)return;
     var l=parseFloat(tr.querySelector('.l').value);
     var el=tr.querySelector('.s .sv'),inp=tr.querySelector('.l');
     el.textContent=isNaN(l)?'—':fmt(mpa(l));
+    /* v116: the result as a percentage of fcu, live, under each cube */
+    var spEl=tr.querySelector('.s .sp');
+    if(spEl){
+      if(isNaN(l)||l<=0||!_fcuC){spEl.textContent='';spEl.className='sp';}
+      else{
+        var _req=((+tr.dataset.age===7)?lim7():limReq28()),_pp=mpa(l)/_fcuC*100;
+        spEl.textContent=fmt(_pp,0)+'% of fcu';
+        spEl.className='sp'+(_pp<_req?' lo':'');
+      }
+    }
     if(!isNaN(l)&&l<=0){
       inp.style.borderColor='#c0392b';inp.style.background='#fdecea';el.textContent='—';el.style.color='#c0392b';el.title='Load must be greater than 0';
     }
@@ -2109,6 +2206,24 @@ function recalcEntry(){
     arr.forEach(function(r){if(r&&!isNaN(parseFloat(r[1])))vals.push(mpa(parseFloat(r[1])))});
     tr.querySelector('.ga').textContent=vals.length?fmt(avgOf(vals)):'—';
   });
+  /* v113 low-reading alert on the entry screens */
+  var _cubes=[],_arr=data['r'+ENTRY_AGE]||{};
+  Object.keys(_arr).forEach(function(g){(_arr[g]||[]).forEach(function(r,i){
+    var lv=parseFloat(r&&r[1]);if(!isNaN(lv)&&lv>0)_cubes.push({g:+g,i:i,m:mpa(lv)});
+  })});
+  var _low=lowReadings(_cubes,_fcuC);
+  tb.querySelectorAll('tbody tr').forEach(function(tr){
+    if(tr.dataset.avg||!tr.dataset.age)return;
+    var hit=_low.some(function(x){return +tr.dataset.age===ENTRY_AGE&&+tr.dataset.g===x.g&&+tr.dataset.i===x.i});
+    tr.classList.toggle('lowrow',hit);
+    var sv=tr.querySelector('.s .sv');
+    if(sv){
+      if(hit)sv.style.color='#c0392b';
+      else{var lv2=parseFloat(tr.querySelector('.l').value);if(!(!isNaN(lv2)&&(lv2<=0||lv2>2000)))sv.style.color=''}
+    }
+  });
+  var _lb=$('entryLow');
+  if(_lb){var _lh=lowHtml(_low,ENTRY_AGE);if(_lb.innerHTML!==_lh)_lb.innerHTML=_lh;_lb.classList.toggle('on',!!_lh)}
   var gd=$('gDone');
   if(gd){
     var ghtml='',maxg=0;
@@ -4834,12 +4949,12 @@ var SPEC={
   ref:'Reference: project spec Division 03 — Section 03 30 00 (Rev 00 · Feb 2026), clause 2.13 (I): the test result is the average of 3 cubes from the same sample at 28 days. Rejected if: (1) the result is below fcu minus 3 N/mm2, or (2) the average of any 2 consecutive results does not exceed fcu + 1, or (3) any 3 consecutive results are <= fcu + 2, or (4) any 4 consecutive results are <= fcu + 3. Conditions 2, 3 and 4 apply until the margin is established for the mix; after that, the average of 4 results <= fcu + 0.5 x margin. Clause (D) trial mix: the average of 9 cubes at 28 days >= fcu + 5, and the range between highest and lowest <= 10% of the average. Clause (H): a sample is 6 cubes (3 at 7 days and 3 at 28), and at least one sample every day.'
 };
 var ECP={
-  name:'Egyptian Code — ECP 203/2025 · 8-8',
-  ref:'Reference: Egyptian Code ECP 203/2025, Chapter 8, clause (8-8) and Table (8-8): the test result is the average of at least 3 cubes from the same batch. Any cube exceeding its group average by more than 20% is excluded (references vary between 20% and 25%; 20% is applied here). Concrete meets the characteristic strength when the average of any group is at least 90% of fcu, the average of any 3 consecutive groups is at least 100% of fcu, and results below fcu do not exceed 5% of all tests for the same concrete station. If not met: cores, with the average of 3 cores >= 75% of fcu and no single core below 65%. (Text taken from published summaries of the code, not the code itself — check your copy if they differ.)'
+  name:'My limits — 7-day 80% · 28-day 100%',
+  ref:'Your limits: a 7-day result below 80% of fcu, a 28-day result below 100% of fcu, or the average of the last 3 results of the same grade and supplier (the current one included) below 100% is a violation. A test result is the average of the 3 cubes in one group. The Egyptian Code ECP 203/2025 clause 8-8 sets a 90% floor on a single result; it is not applied here because your own requirement is stricter.'
 };
-var LIMDEF={fcuMinus:3,m2:1,m3:2,m4:3,margin:0,m4Est:0.5,trialMin:5,spread:10,perDay:1,sampleCubes:6,sample7:3,sample28:3,m3Crit:10,m3Int:50,m3Heavy:100,
+var LIMDEF={lowAbs:5,lowMed:50,lowFcu:30,req28:100,fcuMinus:3,m2:1,m3:2,m4:3,margin:0,m4Est:0.5,trialMin:5,spread:10,perDay:1,sampleCubes:6,sample7:3,sample28:3,m3Crit:10,m3Int:50,m3Heavy:100,
   ecpMin:90,ecp3:100,ecp5:5,ecpExcl:20,coreAvg:75,coreSingle:65,use5:1,useExcl:1};
-var LIMF={sFcuMinus:'fcuMinus',sM2:'m2',sM3:'m3',sM4:'m4',sMargin:'margin',sM4Est:'m4Est',sTrialMin:'trialMin',sSpread:'spread',sPerDay:'perDay',
+var LIMF={sReq28:'req28',sLowAbs:'lowAbs',sLowMed:'lowMed',sLowFcu:'lowFcu',sFcuMinus:'fcuMinus',sM2:'m2',sM3:'m3',sM4:'m4',sMargin:'margin',sM4Est:'m4Est',sTrialMin:'trialMin',sSpread:'spread',sPerDay:'perDay',
   sSampleCubes:'sampleCubes',sSample7:'sample7',sSample28:'sample28',sM3Crit:'m3Crit',sM3Int:'m3Int',sM3Heavy:'m3Heavy',
   sEcpMin:'ecpMin',sEcp3:'ecp3',sEcp5:'ecp5',sEcpExcl:'ecpExcl',sCoreAvg:'coreAvg',sCoreSingle:'coreSingle'};
 
@@ -4856,6 +4971,8 @@ function limMargin(){var v=numCfg('margin',0);return v>0?v:0}
 function limM4Est(){return numCfg('m4Est',0.5)}
 function limTrialMin(){return numCfg('trialMin',5)}
 function limSpread(){return numCfg('spread',10)}
+function limReq28(){return numCfg('req28',100)}
+function lim7(){return (parseFloat(CFG.r7)||0.8)*100}
 function limEcpMin(){return numCfg('ecpMin',90)}
 function limEcp3(){return numCfg('ecp3',100)}
 function limEcp5(){return numCfg('ecp5',5)}
@@ -4890,6 +5007,35 @@ function spreadInfo(p,age,g){
 function spreadText(si,age,g){
   if(!si||!si.flag)return null;
   return {g:g,nums:si.vals.map(function(x){return fmt(x,1)}).join(' · ')};
+}
+/* ---- v113: a cube this low is not a result — check the load and the weight, break the spare cube ---- */
+function limLowAbs(){return numCfg('lowAbs',5)}
+function limLowMed(){return numCfg('lowMed',50)}
+function limLowFcu(){return numCfg('lowFcu',30)}
+function lowReadings(cubes,fcu){
+  var out=[],abs=limLowAbs(),pm=limLowMed()/100,pf=limLowFcu()/100;
+  (cubes||[]).forEach(function(c){
+    if(!(c.m>0))return;
+    var others=[],why=null;
+    (cubes||[]).forEach(function(o){if(o!==c&&o.g===c.g&&o.m>0)others.push(o.m)});
+    others.sort(function(a,b){return a-b});
+    var med=null;
+    if(others.length){med=others.length%2?others[(others.length-1)/2]:(others[others.length/2-1]+others[others.length/2])/2}
+    if(med!==null&&c.m<med*pm)why='under half the group median ('+fmt(med,1)+' → '+fmt(med*pm,1)+' MPa)';
+    else if(fcu&&c.m<fcu*pf)why='under '+fmt(limLowFcu(),0)+'% of fcu '+fmt(fcu,0)+' ('+fmt(fcu*pf,1)+' MPa)';
+    else if(c.m<abs)why='under '+fmt(abs,1)+' MPa';
+    if(why)out.push({g:c.g,i:c.i,m:c.m,why:why});
+  });
+  return out;
+}
+function lowHtml(list,age){
+  if(!list||!list.length)return '';
+  var h='<b>⚠ Reading too low — check the load and the weight, then break the spare cube</b>';
+  list.forEach(function(x){
+    var ag=x.age||age;
+    h+='<div class="lw">Group '+x.g+' · cube #'+(x.i+1)+(ag?(' · '+ag+' days ago'):'')+' — <span>'+fmt(x.m,2)+' MPa</span>, '+x.why+'</div>';
+  });
+  return h;
 }
 function warnHtml(list,multi){
   var h='';
@@ -4944,12 +5090,12 @@ function verdictFor(p,g,avg,seq,fcu,cnt){
   var pct=avg/fcu*100,per=parseInt(CFG.perGroup,10)||3;
   if(cnt<per)return {k:'na',short:cnt+'/'+per,t:'missing — '+cnt+'/'+per+' cubes, not a test result',pct:pct};
   if(ruleSet()==='ecp'){
-    var mn=limEcpMin(),th=limEcp3();
-    if(pct<mn)
-      return {k:'fail',pct:pct,rule:1,t:'FAIL — result '+fmt(avg,1)+' = '+fmt(pct,0)+'% of fcu, below '+fmt(mn,0)+'% ('+fmt(fcu*mn/100,1)+' MPa)'};
+    var th=limEcp3(),rq=limReq28();
+    if(pct<rq)
+      return {k:'fail',pct:pct,rule:1,t:'FAIL — result '+fmt(avg,1)+' = '+fmt(pct,0)+'% of fcu, below the requirement of '+fmt(rq,0)+'%'};
     if(seq&&seq.avg3!==null&&seq.avg3<fcu*th/100)
-      return {k:'fail',pct:pct,rule:2,t:'FAIL — average of 3 consecutive groups '+fmt(seq.avg3,1)+' less than '+fmt(th,0)+'% of fcu ('+fmt(fcu*th/100,1)+' MPa)'};
-    return {k:'pass',pct:pct,t:'PASS — '+fmt(pct,0)+'% of fcu (code)'};
+      return {k:'fail',pct:pct,rule:2,t:'FAIL — average of the last 3 results, same grade and supplier, is '+fmt(seq.avg3,1)+' MPa = '+fmt(seq.avg3/fcu*100,0)+'% of fcu, below '+fmt(th,0)+'% ('+fmt(fcu*th/100,1)+' MPa)'};
+    return {k:'pass',pct:pct,t:'PASS — '+fmt(pct,0)+'% of fcu'};
   }
   var minus=limFcuMinus(),margin=limMargin();
   if(avg<fcu-minus)
@@ -4968,15 +5114,33 @@ function verdictFor(p,g,avg,seq,fcu,cnt){
   }
   return {k:'pass',pct:pct,t:'PASS — '+fmt(pct,0)+'% of fcu'};
 }
+/* v114: the verdict printed on the sheet — his 100% requirement, the 90% code floor, and the 3-result average */
+function sheetVerdict(p,age,gFrom,gTo){
+  var fcu=fcuOf(p);if(!fcu)return '';
+  var base=mixHistory(p),live=[],bad=[],per=parseInt(CFG.perGroup,10)||3;
+  for(var g=gFrom;g<=gTo;g++){
+    var gr=groupResult(p,age,g);if(gr.avg===null)continue;
+    if(age===7){
+      if((gr.avg/fcu*100)<lim7())bad.push('G'+g+' '+fmt(gr.avg/fcu*100,0)+'%');
+      continue;
+    }
+    var sq=seqFrom(base.concat(live),gr.avg);
+    var v=verdictFor(p,g,gr.avg,sq,fcu,gr.n);
+    if(v.k==='fail')bad.push('G'+g+(v.rule===2?(' last 3 avg '+fmt(sq.avg3/fcu*100,0)+'%'):(' '+fmt(gr.avg/fcu*100,0)+'%')));
+    live.push(gr.avg);
+  }
+  if(!bad.length)return 'PASS';
+  return 'FAIL '+bad.join(', ');
+}
 /* v106: the 7-day reading gets its own verdict instead of a blank dash */
 function verdict7(p,g,avg,cnt){
   if(avg===null||avg===undefined)return {k:'na',t:'No readings',pct:null};
-  var fcu=fcuOf(p),per=parseInt(CFG.perGroup,10)||3,rf=parseFloat(CFG.r7)||0.75;
+  var fcu=fcuOf(p),per=parseInt(CFG.perGroup,10)||3,rf=(parseFloat(CFG.r7)||0.8);
   if(fcu===null)return {k:'na',t:'No grade on this pour — manual verdict',pct:null};
   var pct=avg/fcu*100,trg=fcu*rf;
   if(cnt<per)return {k:'na',short:cnt+'/'+per,t:'missing — '+cnt+'/'+per+' cubes, not a test result',pct:pct};
-  if(avg<trg)return {k:'fail',pct:pct,t:'FAIL — 7-day '+fmt(avg,1)+' MPa below '+fmt(trg,1)+' MPa ('+fmt(rf*100,0)+'% of fcu)'};
-  return {k:'pass',pct:pct,t:'PASS — 7-day '+fmt(avg,1)+' MPa against '+fmt(trg,1)+' MPa ('+fmt(rf*100,0)+'% of fcu)'};
+  if(avg<trg)return {k:'fail',pct:pct,t:'FAIL — 7-day '+fmt(avg,1)+' MPa = '+fmt(pct,0)+'% of fcu, below the requirement of '+fmt(rf*100,0)+'% ('+fmt(trg,1)+' MPa)'};
+  return {k:'pass',pct:pct,t:'PASS — 7-day '+fmt(avg,1)+' MPa = '+fmt(pct,0)+'% of fcu (requirement '+fmt(rf*100,0)+'%)'};
 }
 
 /* ---- project-wide 5% check per concrete plant (code set only) ---- */
@@ -5059,9 +5223,10 @@ function entryCheck(pv,age,data){
   if(age===7){
     var all7=[];
     for(var g7=1;g7<=n;g7++)all7=all7.concat(stresses(tmp,7,g7));
-    var f7=avgOf(all7),trg7=fcu?(fcu*(parseFloat(CFG.r7)||0.75)):null;
-    return {k:(f7!==null&&trg7!==null&&f7>=trg7?'pass':'na'),n:count,warns:warns,fails:[],
-      t:fmt((fcu&&f7!==null)?f7/fcu*100:null,0)+'% of fcu'};
+    var f7=avgOf(all7),trg7=fcu?(fcu*(parseFloat(CFG.r7)||0.8)):null;
+    var low7bad=(f7!==null&&trg7!==null&&f7<trg7);
+    return {k:(low7bad?'fail':(f7!==null&&trg7!==null?'pass':'na')),n:count,warns:warns,fails:low7bad?['7-day result '+fmt(f7,1)+' MPa = '+fmt(f7/fcu*100,0)+'% of fcu, below the requirement of '+fmt(lim7(),0)+'%']:[],
+      t:(low7bad?('FAIL — 7-day '+fmt(f7,1)+' MPa = '+fmt(f7/fcu*100,0)+'% of fcu, below '+fmt(lim7(),0)+'%'):(fmt((fcu&&f7!==null)?f7/fcu*100:null,0)+'% of fcu'))};
   }
   if(pv.trial&&ruleSet()==='spec'){
     var mg=0;for(var kk in tmp.r28)mg=Math.max(mg,+kk);
@@ -5575,6 +5740,7 @@ function pWirSet(v){
 function wirVal(p){return pWirFull(p)}
 function wirSync(){
   var p=qcPick(),el=$('wirIn');
+  var wb=$('wirBox');if(wb)wb.style.display=(isAdmin()||isQc())?'':'none';
   if(el&&document.activeElement!==el)el.value=pWir(p);
   var f=$('wirFor');
   if(f)f.textContent=p?('for pour '+(p.pourNo||'—')+(p.elName?(' · '+p.elName):'')):'';
@@ -5621,7 +5787,8 @@ function watchReview(){
 /* ---- real PDF download, offline, no library: rasterise the A4 then wrap it in a minimal PDF ---- */
 function renderQcNotes(){
   var box=$('qcNotes');if(!box)return;
-  if(!isQc()&&!isAdmin()){box.innerHTML='';return}
+  /* v114: the QC tab is read-only — comments are written on the admin side only */
+  if(!isAdmin()){box.innerHTML='';return}
   var pours={},order=[];
   qcRows().forEach(function(x){if(!pours[x.p.id]){pours[x.p.id]=x.p;order.push(x.p.id)}});
   var h='<div class="card"><h3>Comments</h3>'+
@@ -5973,6 +6140,7 @@ function mkStrSheet(p,age,part){
     if(!_fcu)rem='Mix grade missing — no target to compare';
     else rem='Average '+n1(avgMPA)+' MPa = '+n1(pct)+'% of '+_fcu+' MPa ('+_reqKG2+' kg/cm²)';
   }
+  if(_fcu){var _sv=sheetVerdict(p,age,part.gFrom,part.gTo);if(_sv)rem+=(rem?' · ':'')+_sv;}
   C(sh,rStaff,1,1,11,'Tests Staff',{fill:BLUE,color:'#fff',fs:7.2,al:'left'});
   C(sh,rSup,1,1,2,'Supervised By:',{fs:7,bold:1,ital:1,color:INK,al:'left'});
   C(sh,rSup,3,1,5,pr.supBy,{fs:7,bold:1,ital:1,color:INK,al:'left'});
@@ -6256,13 +6424,8 @@ function qcEmptyAge(p,ag){
   return false;
 }
 function qcRecBtns(p){
-  var today=todayISO(),h='';
-  [7,28].forEach(function(ag){
-    if(!qcEmptyAge(p,ag))return;
-    if(dueDate(p,ag)>today)return;
-    h+='<button class="ghost sm qcrec" data-id="'+esc(p.id)+'" data-age="'+ag+'">Record '+ag+'-day</button>';
-  });
-  return h;
+  /* v114: the QC tab is read-only — it never records or edits a reading */
+  return '';
 }
 function renderQcFind(force){
   var box=$('qcFind');if(!box)return;
@@ -6318,7 +6481,7 @@ function paintQcList(){
   });
   if(list.length>shown.length)h+='<div class="small" style="margin-top:6px">Showing the newest '+shown.length+' of '+list.length+' — narrow the search or the dates</div>';
   box.innerHTML=h;
-  box.querySelectorAll('.ovrow').forEach(function(r){r.onclick=function(){qcOpen(r.dataset.id,+r.dataset.age)}});
+  box.querySelectorAll('.ovrow').forEach(function(r){r.onclick=function(){qcOpen(r.dataset.id,null)}});
   box.querySelectorAll('.qcrow').forEach(function(r){
     var e=r.querySelector('.qce');
     if(e)e.onclick=function(){qcOpen(r.dataset.id,null)};
@@ -6328,92 +6491,18 @@ function paintQcList(){
   });
 }
 function qcOpen(id,age){
+  /* v114: the QC tab only shows the finished report — no recording form, no editing */
   CFG.qcSel=id;saveC();
   renderQc();
-  if(age!=null&&!isNaN(age))qcBack(id,age);else if($('qcBack'))$('qcBack').innerHTML='';
-  var t=(age!=null&&!isNaN(age))?$('qcBack'):$('qcBody');
+  if($('qcBack'))$('qcBack').innerHTML='';
+  var t=$('qcBody');
   setTimeout(function(){if(t&&t.scrollIntoView)t.scrollIntoView({behavior:'smooth',block:'start'})},90);
 }
 function qcBack(id,age){
-  var box=$('qcBack');if(!box)return;
-  var p=loadP().filter(function(x){return x.id===id})[0];
-  if(!p){box.innerHTML='';return}
-  age=+age||7;
-  var n=groupsForAge(p,age),li=lateInfo(p,age),due=dueDate(p,age),today=todayISO();
-  box.dataset.id=id;box.dataset.age=age;
-  var h='<div class="card qcbk"><h3>Record '+age+'-day readings — '+esc(p.elName||p.elType||'—')+'</h3>'+
-    '<div class="small">pour '+esc(p.pourNo||'—')+' · '+esc(p.station||'')+(p.grade?' · '+esc(p.grade):'')+' · cast '+esc(fmtDate(p.date))+' · '+age+'-day due '+esc(fmtDate(due))+'</div>';
-  if(li)h+='<div class="hint" style="background:#fff8f7;border-color:#efc9c4;color:#8a2b22"><b>Late entry</b> — recorded '+li.days+' day'+(li.days===1?'':'s')+' after the due date. The report keeps '+esc(fmtDate(due))+'.</div>';
-  else if(due<today)h+='<div class="hint" style="background:#fff8f7;border-color:#efc9c4;color:#8a2b22">This crushing is past its due date — the report will carry '+esc(fmtDate(due))+'.</div>';
-  h+='<div class="row"><div><label style="margin-top:0">Unit</label><select id="qbUnit"><option value="kN">kN</option><option value="t">tonne</option><option value="kg">kg</option></select></div>'+
-     '<div><label style="margin-top:0">Cube size</label><select id="qbDim"><option value="150">15 cm</option><option value="100">10 cm</option></select></div></div>';
-  h+='<div class="hint">A reading already recorded is locked. Fill the empty cubes only.</div>';
-  h+='<div class="tblwrap"><table id="qbTbl"><thead><tr><th style="width:44px">Group</th><th style="width:28px">#</th><th>Load<br><span style="font-weight:400" id="qbU">kN</span></th><th>Weight<br><span style="font-weight:400">g</span></th><th>MPa</th></tr></thead><tbody>';
-  for(var g=1;g<=n;g++)for(var i=0;i<CFG.perGroup;i++){
-    var r=((p['r'+age]||{})[g]||[])[i]||[],has=!isNaN(parseFloat(r[1]));
-    h+='<tr data-g="'+g+'" data-i="'+i+'"><td>'+g+'</td><td>'+(i+1)+'</td>'+
-      '<td><input class="qbL" type="number" inputmode="decimal" value="'+esc(has?r[1]:'')+'"'+(has?' disabled':'')+' aria-label="Machine reading"></td>'+
-      '<td><input class="qbW" type="number" inputmode="decimal" value="'+esc(has?r[0]:'')+'"'+(has?' disabled':'')+' aria-label="Cube weight"></td>'+
-      '<td class="qbS">'+(has?fmt(mpa(parseFloat(r[1]))):'—')+'</td></tr>';
-  }
-  h+='</tbody></table></div>';
-  h+='<div class="grid2" style="margin-top:10px"><button class="ok" id="qbSave">Save readings</button><button class="ghost" id="qbCancel">Cancel</button></div><div class="msg" id="qbMsg"></div></div>';
-  box.innerHTML=h;
-  var eu=$('qbUnit'),ed=$('qbDim');
-  if(eu)eu.value=CFG.unit;if(ed)ed.value=CFG.cube;
-  function recalcB(){
-    box.querySelectorAll('#qbTbl tbody tr').forEach(function(tr){
-      var li2=tr.querySelector('.qbL'),cell=tr.querySelector('.qbS');
-      if(!cell||!li2||li2.disabled)return;
-      var v=parseFloat(li2.value);
-      cell.textContent=isNaN(v)?'—':fmt(mpa(v));
-      if(!isNaN(v)&&v<=0){cell.textContent='—';cell.style.color='#c0392b';li2.style.borderColor='#c0392b';li2.style.background='#fdecea'}
-      else{cell.style.color='';li2.style.borderColor='';li2.style.background=''}
-    });
-  }
-  if(eu)eu.onchange=function(){CFG.unit=this.value;saveC();recalcB();var u=$('qbU');if(u)u.textContent=this.value};
-  if(ed)ed.onchange=function(){CFG.cube=parseFloat(this.value)||150;saveC();recalcB()};
-  box.querySelectorAll('#qbTbl input').forEach(function(inp){inp.addEventListener('input',recalcB)});
-  if($('qbSave'))$('qbSave').onclick=qcBackSave;
-  if($('qbCancel'))$('qbCancel').onclick=function(){box.innerHTML=''};
+  /* v114: read-only — the QC side never shows a form that can change a reading */
+  var box=$('qcBack');if(box)box.innerHTML='';
 }
-function qcBackSave(){
-  var box=$('qcBack');if(!box)return;
-  var id=box.dataset.id,age=+box.dataset.age;
-  var a=loadP(),p=a.filter(function(x){return x.id===id})[0];
-  if(!p){toast('Pour not found','err');return}
-  var msg=$('qbMsg'),bag={},add=0,bad=0;
-  box.querySelectorAll('#qbTbl tbody tr').forEach(function(tr){
-    var g=+tr.dataset.g,i=+tr.dataset.i,lI=tr.querySelector('.qbL'),wI=tr.querySelector('.qbW');
-    if(!lI||lI.disabled)return;
-    var lv=parseFloat(lI.value),wv=parseFloat(wI.value);
-    if(lI.value===''||isNaN(lv))return;
-    if(!(lv>0)||!(wv>0)){bad++;lI.style.borderColor='#c0392b';lI.style.background='#fdecea';return}
-    bag[g]=bag[g]||{};
-    bag[g][i]=[wI.value,lI.value];
-    add++;
-  });
-  if(bad){if(msg){msg.className='msg err';msg.textContent='Load and weight must be greater than 0 — fix the highlighted '+(bad===1?'row':'rows')+'.'}return}
-  if(!add){if(msg){msg.className='msg err';msg.textContent='Enter at least one reading'}return}
-  p['r'+age]=p['r'+age]||{};
-  var me=myName()||String(CFG.qcName||'').trim()||'QC';
-  Object.keys(bag).forEach(function(g){
-    p['r'+age][g]=p['r'+age][g]||[];
-    Object.keys(bag[g]).forEach(function(i){
-      var cur=p['r'+age][g][+i]||[];
-      if(!isNaN(parseFloat(cur[1])))return;
-      p['r'+age][g][+i]=bag[g][i];
-      setReadingMeta(p,age,+g,+i,me,nowISO());
-    });
-  });
-  p.entered=p.entered||{};
-  if(!p.entered[String(age)])p.entered[String(age)]=nowISO();
-  saveP(a);
-  box.innerHTML='';
-  CFG.qcSel=id;saveC();
-  toast('Saved '+add+(add===1?' reading':' readings')+' ✔','ok');
-  renderQc();renderQcFind();paintLateBadges();paintLateBan();
-}
+function qcBackSave(){}
 /* ---- late-crush badges + banner ---- */
 function paintLateBadges(){
   var n=0;
@@ -6484,11 +6573,25 @@ function notifMaybe(force){
   }catch(e){}
 }
 
+/* v114: the same low-reading alert, shown read-only above the report — no input, nothing to save */
+function qcLowHtml(p){
+  var all=[];
+  [7,28].forEach(function(ag){
+    var c=[],o=p['r'+ag]||{};
+    Object.keys(o).forEach(function(g){(o[g]||[]).forEach(function(r,i){
+      var lv=parseFloat(r&&r[1]);if(!isNaN(lv)&&lv>0)c.push({g:+g,i:i,m:mpa(lv)});
+    })});
+    lowReadings(c,fcuOf(p)).forEach(function(x){x.age=ag;all.push(x)});
+  });
+  if(!all.length)return '';
+  return '<div class="lowbox on" style="max-width:210mm;margin:10px auto 0">'+lowHtml(all,0)+'</div>';
+}
 function renderQc(target){
   var box=$(target||'qcBody');if(!box)return;
   var p=qcPick();
   if(!p){box.innerHTML='<div class="card"><div class="small">No pours yet</div></div>';return}
   var h=(target?'':pickHtml(p.id,null,(qcFilterOn()?qcList():null)));
+  h+=qcLowHtml(p);
   h+=sheetsHtml(p);
   box.innerHTML=h;
   fitSheets();setTimeout(fitSheets,60);
