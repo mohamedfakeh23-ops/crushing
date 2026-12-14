@@ -218,6 +218,8 @@ button.ghost.loading::after{border-color:rgba(0,58,112,.2);border-top-color:#003
   #cubeTbl td.s,#qbTbl td.qbS{justify-content:flex-start;flex-wrap:wrap}
   #cubeTbl td.s .sv,#qbTbl td.qbS{font-size:16px;font-weight:800;color:#123a5c}
   #cubeTbl td.s .sp{display:inline-block;font-size:11px;margin:0 0 0 7px;color:#7b8b99}
+  #cubeTbl td.s{position:static;padding-right:0}
+  #cubeTbl td.s .clb{position:static;transform:none;margin-left:auto}
   #cubeTbl td.pt,#cubeTbl td.ph{width:100%}
   #cubeTbl td.pt .ptbtn{width:46px;min-height:40px}
   #cubeTbl td.ph .phbtn{width:40px;min-height:38px}
@@ -378,6 +380,17 @@ tr.lowrow td.s .sv{color:#c0392b!important;font-weight:900}
 #cubeTbl .ptbtn b{font-size:10px;color:#123a5c;font-weight:800}
 #cubeTbl .ptbtn .ptnone{font-size:16px;color:#9fb3c4;font-weight:800}
 #cubeTbl .ptbtn .patclip{width:26px}
+/* v118: admin-only clearing of readings, one cube / one group / one age set */
+#cubeTbl td.s{position:relative;padding-right:24px}
+#cubeTbl td.s .clb{position:absolute;right:0;top:50%;transform:translateY(-50%);margin:0}
+#cubeTbl .clb{margin-left:auto;flex:0 0 auto;width:26px;height:26px;min-height:0;padding:0;border:1px solid #e0b4b4;background:#fff;color:#c0392b;border-radius:7px;font-size:13px;line-height:1;cursor:pointer;font-weight:700}
+#cubeTbl .clb:active{background:#fdecea}
+#cubeTbl tr.gavg .gc{flex:0 0 auto;width:auto;text-align:right}
+#cubeTbl .clb2{min-height:26px;padding:0 9px;border:1px solid #e0b4b4;background:#fff;color:#c0392b;border-radius:7px;font-size:11.5px;font-weight:800;cursor:pointer;white-space:nowrap}
+#cubeTbl .clb2:active{background:#fdecea}
+#clrAges{display:flex;gap:8px;margin:0 0 10px}
+#clrAges button{flex:1 1 0;min-height:34px;padding:0 6px;font-size:12.5px;font-weight:800;border:1px solid #e0b4b4;background:#fff;color:#c0392b;border-radius:9px;cursor:pointer}
+#clrAges button:disabled{opacity:.45;color:#8a97a3;border-color:#dbe4ec;cursor:default}
 .patclip{display:block;overflow:hidden;line-height:0;aspect-ratio:125/131}
 .patclip img{display:block;max-width:none}
 .patov{position:fixed;inset:0;background:rgba(6,26,45,.55);display:none;align-items:center;justify-content:center;z-index:9999;padding:12px}
@@ -700,6 +713,7 @@ tr.lowrow td.s .sv{color:#c0392b!important;font-weight:900}
       <div class="small" id="entrySub">—</div>
       <div id="entryLive">
         <div class="agetabs" id="ageTabs"><div data-a="7">7 days</div><div data-a="28">28-day</div></div>
+        <div id="clrAges" style="display:none"><button type="button" id="clr7">Clear 7-day</button><button type="button" id="clr28">Clear 28-day</button></div>
         <div class="row" style="margin-bottom:8px">
           <div><label style="margin-top:0">Unit</label><select id="entryUnit"><option value="kN">kN</option><option value="t">tonne</option><option value="kg">kg</option></select></div>
           <div><label style="margin-top:0">Cube size</label><select id="entryDim"><option value="150">15 cm</option><option value="100">10 cm</option></select></div>
@@ -746,7 +760,7 @@ tr.lowrow td.s .sv{color:#c0392b!important;font-weight:900}
       <div class="credit">
         <div class="credit-name">Designed & developed by Eng. Mohamed Fakeh</div>
         <div class="credit-meta">Fugro Laboratory · Concrete Testing</div>
-        <div class="credit-meta"><span id="ver">v117</span> · <span id="buildDate">14 Dec 2026</span></div>
+        <div class="credit-meta"><span id="ver">v118</span> · <span id="buildDate">14 Dec 2026</span></div>
       </div>
       <div class="footline" style="margin-top:10px"><span id="techBadge" class="badge">Technician</span> · <span id="modeLink" class="modelink">Admin sign-in</span></div>
     </div>
@@ -1357,7 +1371,7 @@ if(typeof window!=='undefined')window.XLSXREAD=api;
    Fugro — Cube Crushing (offline single file)
    v80 · build 2026-12-14 · rebuilt report layout · English UI · 5 tabs · grade-based target · watermark · photos sheet · built-in stamp · no network
    =========================================================== */
-var PKEY='pours_v4',PBAK='pours_v4_bak',CKEY='cfg_v4',VERSION='v117';
+var PKEY='pours_v4',PBAK='pours_v4_bak',CKEY='cfg_v4',VERSION='v118';
 try{if(!window.__SRC)window.__SRC='<!DOCTYPE html>\n'+document.documentElement.outerHTML}catch(e){}
 var CFG={cube:150,unit:'kN',r7:0.8,vrule:'ecp',spread:10,lowAbs:5,lowMed:50,lowFcu:30,fcuMinus:3,m2:1,m3:2,m4:3,margin:0,m4Est:0.5,trialMin:5,perDay:1,sampleCubes:6,sample7:3,sample28:3,m3Crit:10,m3Int:50,m3Heavy:100,req28:100,ecpMin:90,ecp3:100,ecp5:5,ecpExcl:20,coreAvg:75,coreSingle:65,use5:1,useExcl:1,first:50,step:100,perGroup:3,recips:'',admin:'+201022157509',rule:'custom',singleBoth:false,pin:'1234',mode:'tech',techStation:'',techCode:'1111',qcCode:'2468',active:false,techName:'',techs:[],logMeta:null,pClient:'CCC JV Rowad',pLoc:'Ras El-Hekma Wadi Yemm-Area 2',pCons:'Hill',pOwner:'MODON',pSup:'Reliance',pTestBy:'Mohamed Karm',pSupBy:'Mohamed Fakeh',pMachine:'425070307',pWirPre:'WIR-1296-CIVIL-',pReqKG:400,countFrom:'2026-12-20',appUrl:'https://mohamedfakeh23-ops.github.io/crushing/',qcSel:'',qcName:'',people:[]};
 var $=function(id){return document.getElementById(id)};
@@ -2036,6 +2050,61 @@ function nextPendingItem(curId){
   return it.length?it[0]:null;
 }
 /* ---------------- entry card ---------------- */
+/* ---------------- v118: admin clears readings without deleting the pour ---------------- */
+function entryTr(age,g,i){return document.querySelector('#cubeTbl tbody tr[data-age="'+age+'"][data-g="'+g+'"][data-i="'+i+'"]')}
+function entryWipeTr(age,g,i){
+  var tr=entryTr(age,g,i);
+  if(!tr)return;
+  tr.querySelectorAll('input').forEach(function(x){x.value=''});
+  tr.classList.remove('lowrow');
+  var sv=tr.querySelector('.s .sv');if(sv)sv.style.color='';
+}
+function clearAsk(kind,age,g,i){
+  if(!isAdmin())return;
+  var a=loadP(),p=a.filter(function(x){return x.id===CUR_ID})[0];if(!p)return;
+  var live=(function(){try{return readEntry()}catch(e){return p}})();
+  var per=parseInt(CFG.perGroup,10)||3,t,body;
+  if(kind==='cube'){
+    t='Clear cube #'+(i+1)+'?';
+    body='Group '+g+' · cube '+(i+1)+' · '+age+' days. The weight and the load will be emptied. The pattern, the photo, the pour and the other results stay.';
+  }else if(kind==='group'){
+    var cnt=0;((live['r'+age]||{})[g]||[]).forEach(function(r){if(r&&!isNaN(parseFloat(r[1])))cnt++});
+    t='Clear group '+g+'?';
+    body='Group '+g+' · '+age+' days — '+(cnt||per)+' cube'+((cnt||per)===1?'':'s')+' will be emptied. The pattern and the photos stay, and the pour stays in the log.';
+  }else{
+    var n=countAge(live,age);
+    if(!n){toast('No '+age+'-day results to clear','err');return}
+    t='Clear the '+age+'-day results?';
+    body='All '+n+' reading'+(n===1?'':'s')+' at '+age+' days for pour '+esc(p.pourNo||'—')+' will be cleared. The '+(age===7?'28':'7')+'-day results, the pour, the pattern and the photos stay.';
+  }
+  confirmDlg(t,body,'Clear',true).then(function(ok){if(ok)doClear(kind,age,g,i)});
+}
+function doClear(kind,age,g,i){
+  if(!isAdmin())return;
+  var a=loadP(),p=a.filter(function(x){return x.id===CUR_ID})[0];if(!p)return;
+  var per=parseInt(CFG.perGroup,10)||3,box=p['r'+age]||{};
+  function wipe(gg,ii){
+    var cur=(box[gg]||[])[ii]||['',''];
+    var pt=cur[2]||'';
+    box[gg]=box[gg]||[];
+    box[gg][ii]=['',''].concat(pt?[pt]:[]);
+    try{dropReadingMeta(p,age,gg,ii)}catch(e){}
+    entryWipeTr(age,gg,ii);
+  }
+  if(kind==='cube'){wipe(g,i)}
+  else if(kind==='group'){for(var k=0;k<per;k++)wipe(g,k)}
+  else{
+    for(var gg in box){var arr=box[gg]||[];for(var kk=0;kk<Math.max(per,arr.length);kk++)wipe(+gg,kk)}
+    delete p['r'+age];
+    if(p.entered)delete p.entered[String(age)];
+  }
+  if(kind!=='age')p['r'+age]=box;
+  saveP(a);
+  recalcEntry();
+  if($('clr7'))$('clr7').disabled=!countAge(p,7);
+  if($('clr28'))$('clr28').disabled=!countAge(p,28);
+  toast('Cleared ✔ — the pour stays in the log','ok');
+}
 function openEntry(id,age){
   var a=loadP(),p=a.filter(function(x){return x.id===id})[0];if(!p)return;
   CUR_ID=id;
@@ -2073,19 +2142,23 @@ function openEntry(id,age){
         tr.innerHTML=(adm?'<td class="ag a'+ag+'">'+ag+'</td>':'')+'<td class="grp">'+gi+'</td><td class="cn">'+(i+1)+'</td>'+
           '<td data-lbl="Weight (g)"><input type="number" inputmode="decimal" class="w" value="'+(cur[0]||'')+'" placeholder="g" aria-label="Cube weight"'+(lockR?' disabled':'')+'></td>'+
           '<td data-lbl="Load"><input type="number" inputmode="decimal" class="l" value="'+(cur[1]||'')+'" placeholder="'+CFG.unit+'" aria-label="Machine reading"'+(lockR?' disabled':'')+'></td>'+
-          '<td class="s" data-lbl="MPa"><span class="sv">—</span><span class="sp"></span><span class="rt"></span></td>'+
+          '<td class="s" data-lbl="MPa"><span class="sv">—</span><span class="sp"></span><span class="rt"></span>'+(adm?'<button type="button" class="clb" title="Clear this cube" aria-label="Clear this cube">✕</button>':'')+'</td>'+
           '<td class="pt" data-lbl="Pattern"><button type="button" class="ptbtn'+(patOf(cur)?' has':'')+'" aria-label="Crushing pattern">'+(patOf(cur)?('<b>'+patOf(cur)+'</b>'+patThumb(patOf(cur))):'<span class="ptnone">+</span>')+'</button></td>'+
           '<td class="ph" data-lbl="Photo"><div class="phw"><button type="button" class="phbtn" aria-label="Cube photo">📷</button><button type="button" class="phdel hide" aria-label="Remove photo">✕</button></div></td>';
         (function(a,g,ix,row){
           row.querySelector('.phbtn').onclick=function(){phPick(a,g,ix)};
           row.querySelector('.phdel').onclick=function(){phDel(a,g,ix,this)};
           row.querySelector('.ptbtn').onclick=function(){patPick(row,this)};
+          var _cb=row.querySelector('.clb');
+          if(_cb)_cb.onclick=function(e){e.stopPropagation();clearAsk('cube',a,g,ix)};
         })(ag,gi,i,tr);
         tb.appendChild(tr);
       }
       var tr2=document.createElement('tr');tr2.className='gavg';
       tr2.dataset.avg='1';tr2.dataset.age=ag;tr2.dataset.g=gi;
-      tr2.innerHTML='<td colspan="'+(adm?6:5)+'">Group average '+gi+' — '+ag+' days ago</td><td class="ga">—</td><td></td><td></td>';
+      tr2.innerHTML='<td colspan="'+(adm?6:5)+'">Group average '+gi+' — '+ag+' days ago</td><td class="ga">—</td>'+(adm?('<td class="gc"><button type="button" class="clb2" title="Clear every cube in this group">Clear group</button></td><td></td>'):'<td></td><td></td>');
+      (function(a2,g2){var _gb=tr2.querySelector('.clb2');
+        if(_gb)_gb.onclick=function(e){e.stopPropagation();clearAsk('group',a2,g2)}})(ag,gi);
       tb.appendChild(tr2);
     }
   });
@@ -2111,6 +2184,14 @@ function openEntry(id,age){
   if(eu)eu.value=CFG.unit;
   if(ed)ed.value=CFG.cube;
   $('ageTabs').style.display=adm?'':'none';
+  if($('clrAges')){
+    $('clrAges').style.display=adm?'':'none';
+    if(adm){
+      var _c7=$('clr7'),_c28=$('clr28');
+      if(_c7)_c7.onclick=function(){clearAsk('age',7)};
+      if(_c28)_c28.onclick=function(){clearAsk('age',28)};
+    }
+  }
   $('cubeTbl').classList.toggle('noage',!adm);
   $('editCard').classList.add('hide');
   $('savedPanel').classList.add('hide');
@@ -2248,6 +2329,10 @@ function recalcEntry(){
   $('entrySum').textContent=txt;
   $('entrySum').style.background=odd?'#fdecea':'#eaf5ea';
   $('entrySum').style.color=odd?'#c0392b':'#16602a';
+  if($('clrAges')&&isAdmin()){
+    if($('clr7'))$('clr7').disabled=!countAge(data,7);
+    if($('clr28'))$('clr28').disabled=!countAge(data,28);
+  }
   var pv=loadP().filter(function(x){return x.id===CUR_ID})[0];
   var vd=$('entryVerdict'),sp=$('entrySpread');
   if(vd){
