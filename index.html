@@ -972,6 +972,13 @@ nav .tab{font-size:13.5px;padding:12px 2px}
         <h3 style="margin-bottom:8px;margin-top:14px">Team (admin · QC · technicians)</h3>
         <div id="techRows"></div>
         <div class="small techhint" id="techHint">A technician link opens the app on his phone with his name ready; he only types his code.</div>
+        <label style="margin-top:10px">App address (what technician links open)</label>
+        <input id="sAppUrl" type="url" dir="ltr" style="text-align:left" placeholder="https://mohamedfakeh23-ops.github.io/crushing/">
+        <button class="ghost sm" id="sAppSave" style="margin-top:6px">Save address</button>
+        <div class="msg" id="appUrlMsg"></div>
+        <label style="margin-top:10px" id="techLinkName">Technician link</label>
+        <input id="techLinkPrev" type="text" readonly dir="ltr" style="text-align:left;font-size:11.5px;color:#003A70">
+        <div class="small" style="margin-top:4px;line-height:1.7">This is the link the Copy button hands over — it always starts with https, however you opened the app. It carries your GitHub token, so send it to that technician only.</div>
         <div class="small" id="techTok" style="margin-top:6px;line-height:1.8"></div>
         <div class="row" style="margin-top:8px">
           <div><input id="tName" type="text" placeholder="Name"></div>
@@ -1290,9 +1297,9 @@ if(typeof window!=='undefined')window.XLSXREAD=api;
    Fugro — Cube Crushing (offline single file)
    v80 · build 2026-12-14 · rebuilt report layout · English UI · 5 tabs · grade-based target · watermark · photos sheet · built-in stamp · no network
    =========================================================== */
-var PKEY='pours_v4',PBAK='pours_v4_bak',CKEY='cfg_v4',VERSION='v109';
+var PKEY='pours_v4',PBAK='pours_v4_bak',CKEY='cfg_v4',VERSION='v110';
 try{if(!window.__SRC)window.__SRC='<!DOCTYPE html>\n'+document.documentElement.outerHTML}catch(e){}
-var CFG={cube:150,unit:'kN',r7:0.75,vrule:'spec',spread:10,fcuMinus:3,m2:1,m3:2,m4:3,margin:0,m4Est:0.5,trialMin:5,perDay:1,sampleCubes:6,sample7:3,sample28:3,m3Crit:10,m3Int:50,m3Heavy:100,ecpMin:90,ecp3:100,ecp5:5,ecpExcl:20,coreAvg:75,coreSingle:65,use5:1,useExcl:1,first:50,step:100,perGroup:3,recips:'',admin:'+201022157509',rule:'custom',singleBoth:false,pin:'1234',mode:'tech',techStation:'',techCode:'1111',qcCode:'2468',active:false,techName:'',techs:[],logMeta:null,pClient:'CCC JV Rowad',pLoc:'Ras El-Hekma Wadi Yemm-Area 2',pCons:'Hill',pOwner:'MODON',pSup:'Reliance',pTestBy:'Mohamed Karm',pSupBy:'Mohamed Fakeh',pMachine:'425070307',pWirPre:'WIR-1296-CIVIL-',pReqKG:400,countFrom:'2026-12-20',qcSel:'',qcName:'',people:[]};
+var CFG={cube:150,unit:'kN',r7:0.75,vrule:'spec',spread:10,fcuMinus:3,m2:1,m3:2,m4:3,margin:0,m4Est:0.5,trialMin:5,perDay:1,sampleCubes:6,sample7:3,sample28:3,m3Crit:10,m3Int:50,m3Heavy:100,ecpMin:90,ecp3:100,ecp5:5,ecpExcl:20,coreAvg:75,coreSingle:65,use5:1,useExcl:1,first:50,step:100,perGroup:3,recips:'',admin:'+201022157509',rule:'custom',singleBoth:false,pin:'1234',mode:'tech',techStation:'',techCode:'1111',qcCode:'2468',active:false,techName:'',techs:[],logMeta:null,pClient:'CCC JV Rowad',pLoc:'Ras El-Hekma Wadi Yemm-Area 2',pCons:'Hill',pOwner:'MODON',pSup:'Reliance',pTestBy:'Mohamed Karm',pSupBy:'Mohamed Fakeh',pMachine:'425070307',pWirPre:'WIR-1296-CIVIL-',pReqKG:400,countFrom:'2026-12-20',appUrl:'https://mohamedfakeh23-ops.github.io/crushing/',qcSel:'',qcName:'',people:[]};
 var $=function(id){return document.getElementById(id)};
 function esc(s){return String(s===null||s===undefined?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 
@@ -3079,14 +3086,40 @@ function b64dec(s){
     return new TextDecoder().decode(bytes);
   }catch(e){return ''}
 }
+/* the address the technician link points at: the saved app address, else this page if it is already http(s), else the published app */
+function appBase(){
+  var u=String(CFG.appUrl||'').trim();
+  if(!u){try{var h=String(location.href||'').split('#')[0];if(/^https?:\/\//i.test(h))u=h}catch(e){}}
+  if(!u)u='https://mohamedfakeh23-ops.github.io/crushing/';
+  u=u.split('#')[0];
+  if(!/\/$/.test(u)&&!/\.html?$/i.test(u))u+='/';
+  return u;
+}
 function techLink(t){
   var o={n:String(t.name||''),c:String(t.code||'')};
   var k=ghToken();
   if(k)o.k=k;
-  return location.href.split('#')[0]+'#t='+b64enc(JSON.stringify(o));
+  return appBase()+'#t='+b64enc(JSON.stringify(o));
+}
+function paintTechLinkPrev(t){
+  var el=$('techLinkPrev');if(!el)return;
+  var tt=t||techList()[0]||{name:'',code:CFG.techCode||''};
+  el.value=techLink(tt);
+  if($('techLinkName'))$('techLinkName').textContent=tt.name?('Link for '+tt.name):'Link with the shared code';
+}
+function saveAppUrl(){
+  var el=$('sAppUrl'),m=$('appUrlMsg');
+  var v=String((el&&el.value)||'').trim();
+  if(v&&!/^https?:\/\//i.test(v)){if(m){m.className='msg err';m.textContent='The address must start with https://'}return}
+  CFG.appUrl=v;saveC();
+  if(el)el.value=appBase();
+  if(m){m.className='msg ok';m.textContent='Saved — technician links start with '+appBase()}
+  paintTechLinkPrev();
+  toast('App address saved','ok');
 }
 function copyTechLink(t){
   var url=techLink(t);
+  paintTechLinkPrev(t);
   return copyTextAsync(url).then(function(ok){
     var m=$('tMsg');
     if(m){m.className='msg '+(ok?'ok':'err');m.textContent=ok?('Link for '+t.name+' copied — it opens the app, signs him in'+(ghToken()?', and carries your GitHub token so his readings come to you by themselves':'')):'Copy not available'}
@@ -3096,8 +3129,11 @@ function copyTechLink(t){
 }
 function renderTechs(){
   if(typeof paintTechTok==='function')paintTechTok();
+  if($('sAppUrl')&&!$('sAppUrl').dataset.w){$('sAppUrl').value=appBase();
+    if($('sAppSave'))$('sAppSave').onclick=saveAppUrl;}
   var box=$('techRows');if(!box)return;
   var list=techList();
+  paintTechLinkPrev();
   box.innerHTML='';
   if(!list.length){box.innerHTML='<div class="small" style="padding:8px 0">No one added yet — a shared code will open the app</div>';return}
   list.forEach(function(t,i){
