@@ -1290,7 +1290,7 @@ if(typeof window!=='undefined')window.XLSXREAD=api;
    Fugro — Cube Crushing (offline single file)
    v80 · build 2026-12-14 · rebuilt report layout · English UI · 5 tabs · grade-based target · watermark · photos sheet · built-in stamp · no network
    =========================================================== */
-var PKEY='pours_v4',PBAK='pours_v4_bak',CKEY='cfg_v4',VERSION='v108';
+var PKEY='pours_v4',PBAK='pours_v4_bak',CKEY='cfg_v4',VERSION='v109';
 try{if(!window.__SRC)window.__SRC='<!DOCTYPE html>\n'+document.documentElement.outerHTML}catch(e){}
 var CFG={cube:150,unit:'kN',r7:0.75,vrule:'spec',spread:10,fcuMinus:3,m2:1,m3:2,m4:3,margin:0,m4Est:0.5,trialMin:5,perDay:1,sampleCubes:6,sample7:3,sample28:3,m3Crit:10,m3Int:50,m3Heavy:100,ecpMin:90,ecp3:100,ecp5:5,ecpExcl:20,coreAvg:75,coreSingle:65,use5:1,useExcl:1,first:50,step:100,perGroup:3,recips:'',admin:'+201022157509',rule:'custom',singleBoth:false,pin:'1234',mode:'tech',techStation:'',techCode:'1111',qcCode:'2468',active:false,techName:'',techs:[],logMeta:null,pClient:'CCC JV Rowad',pLoc:'Ras El-Hekma Wadi Yemm-Area 2',pCons:'Hill',pOwner:'MODON',pSup:'Reliance',pTestBy:'Mohamed Karm',pSupBy:'Mohamed Fakeh',pMachine:'425070307',pWirPre:'WIR-1296-CIVIL-',pReqKG:400,countFrom:'2026-12-20',qcSel:'',qcName:'',people:[]};
 var $=function(id){return document.getElementById(id)};
@@ -1710,7 +1710,8 @@ function verdictOf(p,age,avg){
 var FILTER_DATE=null,CUR_ID=null,ENTRY_AGE=7;
 
 function dueDate(p,age){return addDays(p.date,age)}
-/* counting starts: pours cast before this date are kept and printed, never counted as due, late or missing */
+/* counting starts: pours cast before this date are kept, printed and still show up when one of their ages falls due on a day.
+   Only the past is ignored: overdue, late, missing, badges, banner, reminder and the QC overdue box skip them. */
 function countFrom(){return String(CFG.countFrom||'2026-12-20').slice(0,10)}
 function isCounted(p){return !!p&&String(p.date||'')>=countFrom()}
 function overdueItems(){
@@ -1732,7 +1733,7 @@ function lateInfo(p,age){
   return {days:Math.round((new Date(day+'T00:00:00')-new Date(d+'T00:00:00'))/86400000),at:e};
 }
 function dueOn(date){
-  var a=loadP().filter(function(p){return !p.hide&&isCounted(p)});
+  var a=loadP().filter(function(p){return !p.hide});
   if(!isAdmin()&&CFG.techStation)a=a.filter(function(p){return p.station===CFG.techStation});
   return {
     d7:a.filter(function(p){return addDays(p.date,7)===date}),
@@ -1741,7 +1742,7 @@ function dueOn(date){
   };
 }
 function defaultDate(){
-  var a=loadP().filter(function(p){return !p.hide&&isCounted(p)});
+  var a=loadP().filter(function(p){return !p.hide});
   var today=todayISO();
   if(!a.length)return today;
   var set={};
@@ -1756,14 +1757,13 @@ function defaultDate(){
 }
 function nextDueDate(a){
   var today=todayISO(),best=null;
-  a=a.filter(function(p){return isCounted(p)});
   a.forEach(function(p){[p.date,addDays(p.date,7),addDays(p.date,28)].forEach(function(d){if(d>today&&(!best||d<best))best=d})});
   return best;
 }
 
 /* ---------------- date chips (admin) ---------------- */
 function renderDates(){
-  var all=loadP().filter(function(p){return !p.hide&&isCounted(p)});
+  var all=loadP().filter(function(p){return !p.hide});
   var set={};
   all.forEach(function(p){set[p.date]=1;set[addDays(p.date,7)]=1;set[addDays(p.date,28)]=1});
   var today0=todayISO(),horizon=addDays(today0,14);
