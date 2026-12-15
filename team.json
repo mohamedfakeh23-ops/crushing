@@ -1,6 +1,13 @@
 {
  "kind": "crushing-team",
  "v": 3,
- "at": "2026-12-15T18:12:33.662Z",
- "people": []
+ "at": "2026-12-15T18:12:58.802Z",
+ "people": [
+  {
+   "name": "M.esmail",
+   "role": "qc",
+   "salt": "ac8805eadc2b768b",
+   "h": "036d6d1ab9bed27451b3848c440867b12784266b9290a9ab328d1a64c2a63efe"
+  }
+ ]
 }
