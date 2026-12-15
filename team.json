@@ -1,19 +1,23 @@
 {
  "kind": "crushing-team",
  "v": 1,
- "at": "2026-12-15T13:52:24.138Z",
+ "at": "2026-12-15T14:02:30.736Z",
  "people": [
-  {
-   "name": "ممدوح",
-   "role": "tech"
-  },
   {
    "name": "سامح",
    "role": "tech"
   },
   {
+   "name": "ممدوح",
+   "role": "tech"
+  },
+  {
    "name": "رجب",
    "role": "tech"
+  },
+  {
+   "name": "M.esmail",
+   "role": "qc"
   }
  ]
 }
