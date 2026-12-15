@@ -1563,10 +1563,10 @@ function paintPush(){
   }
   h+='</div>';
   box.innerHTML=h;
-  var mk=$("pushMake");mk&&(mk.onclick=function(){busy(mk,!0);pushMakeKeys().then(function(k){
+  var mk=$("pushMake");mk&&(mk.onclick=function(){if(!teamPass()){PUSH.err="Set the team key first (Team key above). The notification key must be encrypted before it is saved.";paintPush();return}busy(mk,!0);pushMakeKeys().then(function(k){
     return pushWriteJson(PUSHKEYF,k,"Notification keys created").then(function(){PUSH.pub=k.pub;PUSH.jwk=k.jwk;PUSH.err="";busy(mk,!1);paintPush();toast("Notification keys created","ok")})})
     .catch(function(e){busy(mk,!1);PUSH.err=pushErrText(e);paintPush()})});
-  var on=$("pushOn");on&&(on.onclick=function(){busy(on,!0);PUSH.err="";pushEnable().then(function(){busy(on,!1);paintPush();toast("Notifications on ✔","ok")})
+  var on=$("pushOn");on&&(on.onclick=function(){if(!teamPass()){PUSH.err="Set the team key first (Team key above).";paintPush();return}busy(on,!0);PUSH.err="";pushEnable().then(function(){busy(on,!1);paintPush();toast("Notifications on ✔","ok")})
     .catch(function(e){busy(on,!1);PUSH.err=pushErrText(e);paintPush()})});
   var tt=$("pushTest");tt&&(tt.onclick=function(){busy(tt,!0);pushSend("اختبار · Fugro","هذا إشعار تجريبي من تطبيق التكسير").then(function(r){
     busy(tt,!1);PUSH.err=r&&r.queued?"No internet — the test is waiting for a connection":(r&&r.sent?"":"Nothing was sent. Check that notifications are on and the keys exist.");paintPush()})})
