@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Fugro Cube Crushing",
-  "short_name": "Crushing",
-  "description": "Cube crushing records, results and reports.",
+  "name": "Fugro Lab — Concrete Crushing",
+  "short_name": "Fugro Lab",
+  "description": "Concrete crushing records, results and reports.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
