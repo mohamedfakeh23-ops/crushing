@@ -1494,7 +1494,7 @@ function pushFlush(){
   return q.reduce(function(pr,it){return pr.then(function(n){return pushSend(it.t,it.b).then(function(){return n+1})})},Promise.resolve(0))}
 function pushNotifyReading(p,nRead,avg){
   var t="تكسير جديد";
-  var b="الصبة "+String(p.pourNo||"—")+" · "+String(p.elName||p.elType||"")+" · "+nRead+" قراءات · متوسط "+avg+" MPa · "+String(CFG.techName||"الفني");
+  var b="الصبة "+String(p.pourNo||"—")+" · "+techTidy(String(p.elName||p.elType||""))+" · "+nRead+" قراءات · متوسط "+avg+" MPa · "+String(CFG.techName||"الفني");
   return pushSend(t,b)}
 function pushNotifyQc(p,text){
   var t="ملاحظة من مهندس الجودة";
