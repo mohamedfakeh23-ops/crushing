@@ -870,7 +870,7 @@ function keyMake(){if(!isAdmin())return;
   toast("Team key ready ✔","ok")}
 function keyCopyNow(){var v=teamPass();if(!v)return;copyTextAsync(v).then(function(ok){toast(ok?"Team key copied":"Copy not available",ok?"ok":"err")})}
 
-function swUpdate(){try{navigator.serviceWorker&&navigator.serviceWorker.getRegistration&&navigator.serviceWorker.getRegistration().then(function(r){r&&r.update()})}catch(e){}}
+function swUpdate(){try{navigator.serviceWorker&&navigator.serviceWorker.getRegistration&&navigator.serviceWorker.getRegistration().then(function(r){if(!r)return;try{r.update().catch(function(){})}catch(e){}}).catch(function(){})}catch(e){}}
 function paintEnc(){try{var bar=$("encBar");if(bar)bar.classList.toggle("hide",!CFG.needKey);
   var km=$("keyModal");if(km)km.classList.toggle("hide",!CFG.needKey);
   var gk=$("gateKey");if(gk)gk.classList.remove("hide");
