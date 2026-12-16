@@ -1,5 +1,5 @@
 /* Crushing app — opens offline, always tries the network first */
-var C = 'crushing-49';
+var C = 'crushing-51';
 var PRE = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', function (e) {
   self.skipWaiting();
