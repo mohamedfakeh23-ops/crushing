@@ -67,7 +67,7 @@ async function send(sub, title, body) {
   return res.status;
 }
 
-let state = { since: Math.floor(Date.now() / 1000) - 60, seen: [] };
+let state = { since: Math.floor(Date.now() / 1000) - 900, seen: [] };
 try { state = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8')) || state; } catch {}
 const seen = new Set(state.seen || []);
 let subs = [];
