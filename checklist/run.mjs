@@ -198,12 +198,18 @@ for (const w of WIDTHS) {
       wIn.value = '8100'; wIn.dispatchEvent(new Event('input', {bubbles: true}));
       lIn.value = '500'; lIn.dispatchEvent(new Event('input', {bubbles: true}));
       await new Promise(r => setTimeout(r, 300));
+      const per = [...document.querySelectorAll('.tecs')].map(e => parseFloat(e.textContent)).filter(v => !isNaN(v));
+      const mean = per.length ? per.reduce((a, b) => a + b, 0) / per.length : null;
       return {dens: ((document.querySelector('.tecd[data-d="0"]') || {}).textContent || '').trim(),
         stress: ((document.querySelector('.tecs[data-s="0"]') || {}).textContent || '').trim(),
-        avg: ((document.getElementById('teAvg') || {}).textContent || '').trim()};
+        avg: ((document.getElementById('teAvg') || {}).textContent || '').trim(),
+        mean, nStress: per.length};
     });
     check(`F1 8100 g reads 2.40 g/cm³ (${w})`, /2\.40/.test(f.dens || ''), `density="${f.dens}"`);
-    check(`F2 500 kN reads 22.2 MPa (${w})`, /22\.2/.test(f.stress || '') && /22\.2/.test(f.avg || ''), `stress="${f.stress}" avg="${f.avg}"`);
+    const avgNum = f.avg ? parseFloat((f.avg.match(/([0-9]+\.[0-9]+)/) || [])[1]) : NaN;
+    check(`F2 500 kN reads 22.2 MPa and المتوسط is the mean of the cubes (${w})`,
+      /22\.2/.test(f.stress || '') && f.mean != null && Math.abs(avgNum - f.mean) < 0.06,
+      `stress="${f.stress}" avg="${f.avg}" mean=${f.mean && f.mean.toFixed(2)} cubes=${f.nStress}`);
 
     await page.evaluate(() => {const s = document.getElementById('teSave'); if (s) s.click();});
     await new Promise(r => setTimeout(r, 400));
