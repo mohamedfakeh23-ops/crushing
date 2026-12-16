@@ -78,40 +78,89 @@ const landingProbe = () => {
 };
 
 for (const w of WIDTHS) {
-  // ---------- technician landing ----------
+  // ---------- technician landing: search, date strip, 7/28 counters, list ----------
   {
     const {page, errs} = await newPage(w);
     await seed(page, 'tech');
-    const L = await page.evaluate(landingProbe);
-    const want = ['P-1050', 'P-0901'];
-    check(`L1 today shows only unrecorded pours due today (${w})`, JSON.stringify(L.rows) === JSON.stringify(want), `rows=${L.rows.join(',')} want=${want.join(',')}`);
-    const both = L.ages.length === 2 && L.ages[0].age === '7 أيام' && L.ages[0].n === '1' && L.ages[1].age === '28 يوم' && L.ages[1].n === '1';
-    check(`L2 today splits into 7 أيام / 28 يوم with counts (${w})`, both, JSON.stringify(L.ages));
-    const tabsOk = L.tabs.length === 3 && new Set(L.tabs.map(t => t.y)).size === 1 && new Set(L.tabs.map(t => t.x)).size === 3
-      && L.tabs.map(t => t.n).join(',') === '2,1,1' && L.tabs[0].label === 'امبارح';
-    check(`L3 three past days as side-by-side tabs with unrecorded counts (${w})`, tabsOk, JSON.stringify(L.tabs.map(t => t.label + ':' + t.n + '@' + t.x + ',' + t.y)));
-    const oldGone = !L.text.includes('P-1030');
-    const doneGone = !L.text.includes('P-1048');
-    check(`L4 nothing older than three days and nothing already recorded (${w})`, oldGone && doneGone, `old gone=${oldGone} recorded gone=${doneGone}`);
-    const bad = ['Import log', 'WhatsApp', 'Excel', 'Send all', 'Due today', 'Add to home screen', 'Not you? switch user'].filter(t => L.text.includes(t));
-    check(`L5 no admin furniture on the technician screen (${w})`, bad.length === 0, bad.join(', ') || 'clean');
-    check(`L6 date chips hidden (${w})`, !L.dateBar, `dateBar visible=${L.dateBar}`);
-    check(`L7 install button hidden (${w})`, !L.install, `installBtn visible=${L.install}`);
-    check(`L8 nothing floating (${w})`, !L.verChip && !L.esc, `verChip=${L.verChip} escBtn=${L.esc}`);
-    check(`L9 nothing clipped horizontally (${w})`, !L.hOver, JSON.stringify(L.overflowing));
+    const L = await page.evaluate(() => {
+      const de = document.documentElement;
+      const chips = [...document.querySelectorAll('#techDateBar .dbtn')].map(b => ({t: b.textContent.trim(), on: b.classList.contains('on')}));
+      const ages = [...document.querySelectorAll('.thagebtn')].map(b => ({label: b.querySelector('b').textContent.trim(), n: b.querySelector('i').textContent.trim(), on: b.classList.contains('on')}));
+      const rows = [...document.querySelectorAll('.throw')].map(r => r.querySelector('b').textContent.trim());
+      const ph = (document.getElementById('techSearch') || {}).placeholder || '';
+      const over = [];
+      document.querySelectorAll('body *').forEach(el => {
+        const cs = getComputedStyle(el);
+        if (cs.display === 'none' || cs.visibility === 'hidden') return;
+        if (el.closest('#techDateBar')) return;
+        const r = el.getBoundingClientRect();
+        if (r.width > 0 && (r.right > de.clientWidth + 0.6 || r.left < -0.6)) over.push(el.tagName + '.' + String(el.className).slice(0, 20));
+      });
+      const vis = id => {const e = document.getElementById(id); return e ? getComputedStyle(e).display !== 'none' : false;};
+      return {chips, ages, rows, ph, text: document.body.innerText || '', hOver: de.scrollWidth > de.clientWidth,
+        overflowing: over.slice(0, 4), scrollH: de.scrollHeight, innerH: innerHeight,
+        install: vis('installBtn'), verChip: vis('verChip'), esc: vis('escBtn')};
+    });
+    check(`L1 Arabic search field on the technician tab (${w})`, /[\u0600-\u06FF]/.test(L.ph) && !/[A-Za-z]{3,}/.test(L.ph), `placeholder="${L.ph}"`);
+    const todayOn = L.chips.find(c => c.on);
+    check(`L2 date strip with اليوم selected (${w})`, !!todayOn && todayOn.t === 'اليوم', `selected=${todayOn ? todayOn.t : 'none'} chips=${L.chips.length}`);
+    check(`L3 two age counters with their numbers (${w})`, L.ages.length === 2 && L.ages[0].n === '1' && L.ages[1].n === '1' && L.ages[0].on,
+      L.ages.map(a => a.label + '=' + a.n + (a.on ? '*' : '')).join(' '));
+    check(`L4 list shows today's 7-day pour (${w})`, L.rows.length === 1 && L.rows[0] === 'P-1050', L.rows.join(','));
+    const sw28 = await page.evaluate(async () => {
+      const b = [...document.querySelectorAll('.thagebtn')].find(x => /28/.test(x.textContent)); b.click();
+      await new Promise(r => setTimeout(r, 250));
+      return [...document.querySelectorAll('.throw')].map(r => r.querySelector('b').textContent.trim());
+    });
+    check(`L5 the 28-day counter switches the list (${w})`, sw28.length === 1 && sw28[0] === 'P-0901', sw28.join(','));
+    const wantChip = iso(-1).slice(8) + '/' + iso(-1).slice(5, 7);
+    const day = await page.evaluate(async (want) => {
+      const b = [...document.querySelectorAll('#techDateBar .dbtn')].find(x => x.textContent.trim() === want)
+        || [...document.querySelectorAll('#techDateBar .dbtn')].find(x => x.textContent.trim() !== 'اليوم' && !x.classList.contains('on'));
+      if (!b) return {err: 'no other chip'};
+      const label = b.textContent.trim(); b.click();
+      await new Promise(r => setTimeout(r, 250));
+      return {label, rows: [...document.querySelectorAll('.throw')].map(r => r.querySelector('b').textContent.trim()),
+        on: [...document.querySelectorAll('#techDateBar .dbtn.on')].map(x => x.textContent.trim())};
+    }, wantChip);
+    check(`L6 picking another date shows that day's pours (${w})`, day.on && day.on[0] === day.label && (day.rows || []).length > 0, `${day.label} -> ${(day.rows || []).join(',')}`);
+    const search = await page.evaluate(async () => {
+      const i = document.getElementById('techSearch');
+      i.value = '1049'; i.dispatchEvent(new Event('input', {bubbles: true}));
+      await new Promise(r => setTimeout(r, 200));
+      const hit = [...document.querySelectorAll('.throw')].map(r => r.querySelector('b').textContent.trim());
+      i.value = 'zzzz'; i.dispatchEvent(new Event('input', {bubbles: true}));
+      await new Promise(r => setTimeout(r, 200));
+      const miss = [...document.querySelectorAll('.throw')].length;
+      const empty = (document.querySelector('#techList .thempty') || {}).textContent || '';
+      i.value = ''; i.dispatchEvent(new Event('input', {bubbles: true}));
+      return {hit, miss, empty};
+    });
+    check(`L7 search filters the list (${w})`, search.hit.includes('P-1049') && search.miss === 0 && /مفيش/.test(search.empty),
+      `hit=${(search.hit || []).join(',')} missRows=${search.miss} empty="${search.empty}"`);
+    const bad = ['Import log', 'WhatsApp', 'Excel', 'Send all', 'Add to home screen', 'Not you? switch user', 'Search by pour no'].filter(t => L.text.includes(t));
+    check(`L8 no English admin furniture on the technician screen (${w})`, bad.length === 0, bad.join(', ') || 'clean');
+    check(`L9 install button hidden (${w})`, !L.install, `installBtn visible=${L.install}`);
+    check(`L10 nothing floating (${w})`, !L.verChip && !L.esc, `verChip=${L.verChip} escBtn=${L.esc}`);
+    check(`L11 nothing clipped horizontally (${w})`, !L.hOver, JSON.stringify(L.overflowing));
 
-    // a row opens the entry screen at the right age
     const ent = await page.evaluate(async () => {
+      const today = [...document.querySelectorAll('#techDateBar .dbtn')].find(x => x.textContent.trim() === 'اليوم');
+      if (today) today.click();
+      await new Promise(x => setTimeout(x, 250));
+      const a28 = [...document.querySelectorAll('.thagebtn')].find(x => /28/.test(x.textContent));
+      if (a28) a28.click();
+      await new Promise(x => setTimeout(x, 250));
       const rows = [...document.querySelectorAll('.throw')];
-      const r = rows.find(x => x.textContent.includes('28 يوم')) || rows[0];
+      const r = rows[0];
+      if (!r) return {open: false};
       r.click();
       await new Promise(x => setTimeout(x, 500));
       return {open: !document.getElementById('pgTEntry').classList.contains('hide'),
-        pour: (document.getElementById('tePour') || {}).textContent || '', sub: (document.getElementById('teEl') || {}).textContent || ''};
+        sub: (document.getElementById('teEl') || {}).textContent || ''};
     });
     check(`E1 row opens the entry screen at its own age (${w})`, ent.open && ent.sub.includes('28 يوم'), `open=${ent.open} sub="${ent.sub}"`);
 
-    // shape picker on the technician side
     const pat = await page.evaluate(async () => {
       const b = document.querySelector('.tecpat[data-pt="0"]');
       if (!b) return {err: 'no shape button'};
@@ -126,34 +175,6 @@ for (const w of WIDTHS) {
       return out;
     });
     check(`P1 twelve Arabic failure shapes, accepted/rejected (${w})`, pat.n === 12 && pat.ok && pat.bad && pat.arabic === 12, `cells=${pat.n} ok=${pat.ok} bad=${pat.bad} arabic=${pat.arabic}`);
-
-    // day tab opens the day window split by age
-    await page.evaluate(() => {const b = document.getElementById('teBack'); if (b) b.click();});
-    await new Promise(r => setTimeout(r, 400));
-    const day = await page.evaluate(async () => {
-      const t = [...document.querySelectorAll('.thdaytab')].find(x => x.querySelector('i').textContent.trim() === '2');
-      if (!t) return {err: 'no day tab with 2'};
-      t.click();
-      await new Promise(r => setTimeout(r, 400));
-      return {title: (document.querySelector('.thdayttl') || {}).innerText || '',
-        ages: [...document.querySelectorAll('.thage')].map(a => a.querySelector('b').textContent.trim() + ':' + a.querySelector('i').textContent.trim()),
-        rows: [...document.querySelectorAll('.throw')].map(r => r.querySelector('b').textContent.trim()),
-        hasBack: !!document.getElementById('dayBack')};
-    });
-    check(`D1 day window splits into 7 أيام and 28 يوم with counts (${w})`,
-      day.ages && day.ages.join(',') === '7 أيام:1,28 يوم:1' && day.rows && day.rows.length === 2 && day.hasBack,
-      `${day.title ? day.title.replace(/\n/g, ' ') : ''} ages=${(day.ages || []).join(',')} rows=${(day.rows || []).join(',')}`);
-
-    // recording a pour drops it out of the day count
-    const drop = await page.evaluate(async () => {
-      const all = JSON.parse(localStorage.getItem('pours_v4'));
-      all.forEach(p => {if (p.pourNo === 'P-1049') p.r7 = {'1': [['8100', '512'], ['8220', '498'], ['8050', '520']]};});
-      localStorage.setItem('pours_v4', JSON.stringify(all));
-      window.TDAY = null; renderTechHome();
-      const t = [...document.querySelectorAll('.thdaytab')].map(x => x.querySelector('span').textContent + ':' + x.querySelector('i').textContent);
-      return t;
-    });
-    check(`D2 a recorded pour drops out of the day count (${w})`, drop[0].endsWith(':1'), drop.join(' '));
     if (errs.length) check(`no page errors (${w})`, false, errs.join(' | '));
     await page.close();
   }
@@ -166,7 +187,7 @@ for (const w of WIDTHS) {
     await page.evaluate(() => {try {switchTab('pgSet')} catch (e) {} const b = document.getElementById('techOpenBtn'); if (b) b.click();});
     await new Promise(r => setTimeout(r, 700));
     const pv = await page.evaluate(landingProbe);
-    check(`V1 preview opens without a code (${w})`, pv.rows.length === 2 && pv.text.includes('معاينة شاشة الفني'), `rows=${pv.rows.length}`);
+    check(`V1 preview opens without a code (${w})`, pv.rows.length >= 1 && pv.text.includes('معاينة شاشة الفني'), `rows=${pv.rows.length}`);
 
     await page.evaluate(() => {const r = document.querySelector('.throw'); if (r) r.click();});
     await new Promise(r => setTimeout(r, 700));
