@@ -6,18 +6,23 @@ import puppeteer from 'puppeteer-core';
 const APP = process.argv[2] || 'https://mohamedfakeh23-ops.github.io/crushing/';
 const WIDTHS = (process.argv[3] || '360,412').split(',').map(Number);
 
+const iso = off => {const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + off); return d.toISOString().slice(0, 10);};
+const full7 = {'1': [['8100', '512'], ['8220', '498'], ['8050', '520']]};
+const P = (id, no, date, groups, r7) => ({id, pourNo: no, date, station: 'ST-3', elName: 'SP10-P02&05', elType: 'C', grade: 'C40', qty: 42, groups, r7});
 const POURS = [
-  {id:'c1',pourNo:'P-1042',date:'2026-12-09',station:'ST-3',elName:'SP10-P02&05',elType:'C',grade:'C40',qty:42,groups:2,
-   r7:{'1':[['8100','512'],['8220','498'],['8050','520']],'2':[['8180','505'],['',''],['','']]}},
-  {id:'c2',pourNo:'P-1041',date:'2026-12-08',station:'ST-1',elName:'C1-COL',elType:'C',grade:'C35',qty:18,groups:1,
-   r7:{'1':[['8100','470'],['8150','465'],['8090','480']]}},
-  {id:'c3',pourNo:'P-1040',date:'2026-12-02',station:'ST-2',elName:'SP12-FT',elType:'C',grade:'C30',qty:60,groups:3},
-  {id:'c4',pourNo:'P-1039',date:'2026-12-16',station:'ST-4',elName:'FND-2',elType:'C',grade:'C25',qty:24,groups:1},
-  {id:'c5',pourNo:'P-1038',date:'2026-12-15',station:'ST-3',elName:'SP9-BEAM',elType:'C',grade:'C40',qty:33,groups:2},
+  P('a', 'P-1050', iso(-7), 2, {'1': [['8100', '512'], ['8220', '498'], ['8050', '520']], '2': [['8180', '505'], ['', ''], ['', '']]}),
+  P('b', 'P-0901', iso(-28), 1, full7),
+  P('c', 'P-1049', iso(-8), 1, null),
+  P('d', 'P-0902', iso(-29), 1, full7),
+  P('e', 'P-1115', iso(-9), 1, null),
+  P('f', 'P-1116', iso(-10), 2, null),
+  P('g', 'P-1030', iso(-11), 1, null),
+  P('h', 'P-1051', iso(0), 1, null),
+  P('i', 'P-1048', iso(-7), 1, full7),
 ];
 
 const results = [];
-function check(id, ok, detail) { results.push({id, ok: !!ok, detail}); }
+const check = (id, ok, detail) => results.push({id, ok: !!ok, detail});
 
 const browser = await puppeteer.launch({executablePath: '/usr/bin/google-chrome', headless: 'new', args: ['--no-sandbox']});
 
@@ -47,43 +52,66 @@ async function seed(page, mode) {
   }, POURS, mode);
   await page.reload({waitUntil: 'networkidle2'});
   await new Promise(r => setTimeout(r, 1200));
-  await page.evaluate(() => {['keyModal','encBar','lateBan','errBar'].forEach(id => {const e = document.getElementById(id); if (e) e.style.display = 'none';});});
+  await page.evaluate(() => {['keyModal', 'encBar', 'lateBan', 'errBar'].forEach(id => {const e = document.getElementById(id); if (e) e.style.display = 'none';});});
 }
+
+const landingProbe = () => {
+  const de = document.documentElement;
+  const rows = [...document.querySelectorAll('.throw')].map(r => r.querySelector('b').textContent.trim());
+  const ages = [...document.querySelectorAll('.thage')].map(a => ({age: a.querySelector('b').textContent.trim(), n: a.querySelector('i').textContent.trim()}));
+  const tabs = [...document.querySelectorAll('.thdaytab')].map(t => {
+    const r = t.getBoundingClientRect();
+    return {label: t.querySelector('b').textContent.trim(), date: t.querySelector('span').textContent.trim(), n: t.querySelector('i').textContent.trim(),
+      off: t.disabled, x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width)};
+  });
+  const over = [];
+  document.querySelectorAll('body *').forEach(el => {
+    const cs = getComputedStyle(el);
+    if (cs.display === 'none' || cs.visibility === 'hidden') return;
+    const r = el.getBoundingClientRect();
+    if (r.width > 0 && (r.right > de.clientWidth + 0.6 || r.left < -0.6)) over.push(el.tagName + '.' + String(el.className).slice(0, 20));
+  });
+  const vis = id => {const e = document.getElementById(id); return e ? getComputedStyle(e).display !== 'none' : false;};
+  return {rows, ages, tabs, text: document.body.innerText || '', hOver: de.scrollWidth > de.clientWidth, overflowing: over.slice(0, 4),
+    scrollH: de.scrollHeight, innerH: innerHeight,
+    dateBar: vis('dateBar'), install: vis('installBtn'), verChip: vis('verChip'), esc: vis('escBtn')};
+};
 
 for (const w of WIDTHS) {
   // ---------- technician landing ----------
   {
     const {page, errs} = await newPage(w);
     await seed(page, 'tech');
-    const land = await page.evaluate(() => {
-      const rows = [...document.querySelectorAll('.throw')];
-      const dates = rows.map(r => {
-        const em = r.querySelector('em'); const sp = em ? em.querySelectorAll('span') : [];
-        return sp[1] ? sp[1].textContent.trim() : '';
-      });
-      const vis = id => {const e = document.getElementById(id); return e ? getComputedStyle(e).display !== 'none' : false;};
-      return {n: rows.length, dates, text: document.body.innerText || '',
-        dateBar: vis('dateBar'), install: vis('installBtn'), verChip: vis('verChip'), esc: vis('escBtn')};
-    });
-    check(`L1 rows == pours (${w})`, land.n === POURS.length, `rows=${land.n}`);
-    const asNum = s => {const p = s.split('/'); return p.length === 2 ? (+p[1]) * 100 + (+p[0]) : 0;};
-    let desc = true;
-    for (let i = 1; i < land.dates.length; i++) if (asNum(land.dates[i]) > asNum(land.dates[i-1])) desc = false;
-    check(`L2 newest first (${w})`, desc, land.dates.join(' > '));
-    const bad = ['Import log', 'WhatsApp', 'Excel', 'Send all', 'Due today', 'Add to home screen'].filter(t => land.text.includes(t));
-    check(`L3 no admin furniture on technician screen (${w})`, bad.length === 0, bad.join(', ') || 'clean');
-    check(`L4 date chips hidden (${w})`, !land.dateBar, `dateBar visible=${land.dateBar}`);
-    check(`L5 install button hidden (${w})`, !land.install, `installBtn visible=${land.install}`);
-    check(`L6 nothing floating (${w})`, !land.verChip && !land.esc, `verChip=${land.verChip} escBtn=${land.esc}`);
+    const L = await page.evaluate(landingProbe);
+    const want = ['P-1050', 'P-0901'];
+    check(`L1 today shows only unrecorded pours due today (${w})`, JSON.stringify(L.rows) === JSON.stringify(want), `rows=${L.rows.join(',')} want=${want.join(',')}`);
+    const both = L.ages.length === 2 && L.ages[0].age === '7 أيام' && L.ages[0].n === '1' && L.ages[1].age === '28 يوم' && L.ages[1].n === '1';
+    check(`L2 today splits into 7 أيام / 28 يوم with counts (${w})`, both, JSON.stringify(L.ages));
+    const tabsOk = L.tabs.length === 3 && new Set(L.tabs.map(t => t.y)).size === 1 && new Set(L.tabs.map(t => t.x)).size === 3
+      && L.tabs.map(t => t.n).join(',') === '2,1,1' && L.tabs[0].label === 'امبارح';
+    check(`L3 three past days as side-by-side tabs with unrecorded counts (${w})`, tabsOk, JSON.stringify(L.tabs.map(t => t.label + ':' + t.n + '@' + t.x + ',' + t.y)));
+    const oldGone = !L.text.includes('P-1030');
+    const doneGone = !L.text.includes('P-1048');
+    check(`L4 nothing older than three days and nothing already recorded (${w})`, oldGone && doneGone, `old gone=${oldGone} recorded gone=${doneGone}`);
+    const bad = ['Import log', 'WhatsApp', 'Excel', 'Send all', 'Due today', 'Add to home screen', 'Not you? switch user'].filter(t => L.text.includes(t));
+    check(`L5 no admin furniture on the technician screen (${w})`, bad.length === 0, bad.join(', ') || 'clean');
+    check(`L6 date chips hidden (${w})`, !L.dateBar, `dateBar visible=${L.dateBar}`);
+    check(`L7 install button hidden (${w})`, !L.install, `installBtn visible=${L.install}`);
+    check(`L8 nothing floating (${w})`, !L.verChip && !L.esc, `verChip=${L.verChip} escBtn=${L.esc}`);
+    check(`L9 nothing clipped horizontally (${w})`, !L.hOver, JSON.stringify(L.overflowing));
 
-    await page.evaluate(() => {const b = document.querySelector('.throw'); if (b) b.click();});
-    await new Promise(r => setTimeout(r, 600));
-    const opened = await page.evaluate(() => {
-      const pg = document.getElementById('pgTEntry');
-      return {open: pg ? !pg.classList.contains('hide') : false};
+    // a row opens the entry screen at the right age
+    const ent = await page.evaluate(async () => {
+      const rows = [...document.querySelectorAll('.throw')];
+      const r = rows.find(x => x.textContent.includes('28 يوم')) || rows[0];
+      r.click();
+      await new Promise(x => setTimeout(x, 500));
+      return {open: !document.getElementById('pgTEntry').classList.contains('hide'),
+        pour: (document.getElementById('tePour') || {}).textContent || '', sub: (document.getElementById('teEl') || {}).textContent || ''};
     });
-    check(`E1 row opens entry screen (${w})`, opened.open, `pgTEntry open=${opened.open}`);
-    // shape picker
+    check(`E1 row opens the entry screen at its own age (${w})`, ent.open && ent.sub.includes('28 يوم'), `open=${ent.open} sub="${ent.sub}"`);
+
+    // shape picker on the technician side
     const pat = await page.evaluate(async () => {
       const b = document.querySelector('.tecpat[data-pt="0"]');
       if (!b) return {err: 'no shape button'};
@@ -99,6 +127,33 @@ for (const w of WIDTHS) {
     });
     check(`P1 twelve Arabic failure shapes, accepted/rejected (${w})`, pat.n === 12 && pat.ok && pat.bad && pat.arabic === 12, `cells=${pat.n} ok=${pat.ok} bad=${pat.bad} arabic=${pat.arabic}`);
 
+    // day tab opens the day window split by age
+    await page.evaluate(() => {const b = document.getElementById('teBack'); if (b) b.click();});
+    await new Promise(r => setTimeout(r, 400));
+    const day = await page.evaluate(async () => {
+      const t = [...document.querySelectorAll('.thdaytab')].find(x => x.querySelector('i').textContent.trim() === '2');
+      if (!t) return {err: 'no day tab with 2'};
+      t.click();
+      await new Promise(r => setTimeout(r, 400));
+      return {title: (document.querySelector('.thdayttl') || {}).innerText || '',
+        ages: [...document.querySelectorAll('.thage')].map(a => a.querySelector('b').textContent.trim() + ':' + a.querySelector('i').textContent.trim()),
+        rows: [...document.querySelectorAll('.throw')].map(r => r.querySelector('b').textContent.trim()),
+        hasBack: !!document.getElementById('dayBack')};
+    });
+    check(`D1 day window splits into 7 أيام and 28 يوم with counts (${w})`,
+      day.ages && day.ages.join(',') === '7 أيام:1,28 يوم:1' && day.rows && day.rows.length === 2 && day.hasBack,
+      `${day.title ? day.title.replace(/\n/g, ' ') : ''} ages=${(day.ages || []).join(',')} rows=${(day.rows || []).join(',')}`);
+
+    // recording a pour drops it out of the day count
+    const drop = await page.evaluate(async () => {
+      const all = JSON.parse(localStorage.getItem('pours_v4'));
+      all.forEach(p => {if (p.pourNo === 'P-1049') p.r7 = {'1': [['8100', '512'], ['8220', '498'], ['8050', '520']]};});
+      localStorage.setItem('pours_v4', JSON.stringify(all));
+      window.TDAY = null; renderTechHome();
+      const t = [...document.querySelectorAll('.thdaytab')].map(x => x.querySelector('span').textContent + ':' + x.querySelector('i').textContent);
+      return t;
+    });
+    check(`D2 a recorded pour drops out of the day count (${w})`, drop[0].endsWith(':1'), drop.join(' '));
     if (errs.length) check(`no page errors (${w})`, false, errs.join(' | '));
     await page.close();
   }
@@ -110,36 +165,23 @@ for (const w of WIDTHS) {
     const before = await page.evaluate(() => localStorage.getItem('pours_v4'));
     await page.evaluate(() => {try {switchTab('pgSet')} catch (e) {} const b = document.getElementById('techOpenBtn'); if (b) b.click();});
     await new Promise(r => setTimeout(r, 700));
-    const pv = await page.evaluate(() => ({
-      strip: (document.querySelector('.thpv') || {}).textContent || '',
-      rows: document.querySelectorAll('.throw').length,
-    }));
-    check(`V1 preview opens without a code (${w})`, pv.rows === POURS.length && pv.strip.length > 0, `rows=${pv.rows} strip="${pv.strip}"`);
+    const pv = await page.evaluate(landingProbe);
+    check(`V1 preview opens without a code (${w})`, pv.rows.length === 2 && pv.text.includes('معاينة شاشة الفني'), `rows=${pv.rows.length}`);
 
-    // open the 2-group pour
-    await page.evaluate(() => {
-      const rows = [...document.querySelectorAll('.throw')];
-      const target = rows.find(r => r.textContent.includes('مجموعتان')) || rows[0];
-      target.click();
-    });
+    await page.evaluate(() => {const r = document.querySelector('.throw'); if (r) r.click();});
     await new Promise(r => setTimeout(r, 700));
     const ent = await page.evaluate(() => {
       const de = document.documentElement;
       const pg = document.getElementById('pgTEntry');
       const tabs = [...document.querySelectorAll('#teTabs .tetab')];
       const cols = [...document.querySelectorAll('#teCols .tecol')];
-      const colTxt = cols.map(c => c.innerText);
       const save = document.getElementById('teSave');
-      return {
-        open: pg ? !pg.classList.contains('hide') : false,
-        tabs: tabs.map(t => t.textContent.trim()),
-        ncols: cols.length,
-        colTxt,
-        scrollH: de.scrollHeight, innerH: innerHeight,
-        hOver: de.scrollWidth > de.clientWidth,
+      return {open: pg ? !pg.classList.contains('hide') : false,
+        tabs: tabs.map(t => t.textContent.trim()), ncols: cols.length,
+        colTxt: cols.map(c => c.innerText),
+        scrollH: de.scrollHeight, innerH: innerHeight, hOver: de.scrollWidth > de.clientWidth,
         saveBottom: save ? Math.round(save.getBoundingClientRect().bottom) : -1,
-        colTops: cols.map(c => Math.round(c.getBoundingClientRect().top)),
-      };
+        colTops: cols.map(c => Math.round(c.getBoundingClientRect().top))};
     });
     check(`V2 preview opens the technician entry screen (${w})`, ent.open, `open=${ent.open}`);
     check(`E2 one group per screen with tabs (${w})`, ent.tabs.length >= 2 && ent.tabs[0] === '1', `tabs=${ent.tabs.join(',')}`);
@@ -147,31 +189,27 @@ for (const w of WIDTHS) {
     const labelsOk = ent.colTxt.every(t => t.includes('وزن (جم)') && t.includes('حمل (kN)') && t.includes('صورة') && t.includes('شكل'));
     check(`E4 weight/load/photo/shape in every column (${w})`, labelsOk, labelsOk ? 'all 3 columns' : ent.colTxt.join(' || ').slice(0, 160));
     check(`E5 no vertical scrolling (${w})`, ent.scrollH <= ent.innerH + 1, `scrollH=${ent.scrollH} innerH=${ent.innerH}`);
-    check(`E6 nothing clipped horizontally (${w})`, !ent.hOver, `scrollW overflow=${ent.hOver}`);
+    check(`E6 nothing clipped horizontally (${w})`, !ent.hOver, `overflow=${ent.hOver}`);
     check(`E7 save bar on screen (${w})`, ent.saveBottom > 0 && ent.saveBottom <= ent.innerH, `saveBottom=${ent.saveBottom} innerH=${ent.innerH}`);
 
-    // formulas: 8100 g and 500 kN in cube 1
     const f = await page.evaluate(async () => {
       const wIn = document.querySelector('.tecw[data-i="0"]'), lIn = document.querySelector('.tecl[data-i="0"]');
       if (!wIn || !lIn) return {err: 'no inputs'};
       wIn.value = '8100'; wIn.dispatchEvent(new Event('input', {bubbles: true}));
       lIn.value = '500'; lIn.dispatchEvent(new Event('input', {bubbles: true}));
       await new Promise(r => setTimeout(r, 300));
-      const dens = (document.querySelector('.tecd[data-d="0"]') || {}).textContent || '';
-      const stress = (document.querySelector('.tecs[data-s="0"]') || {}).textContent || '';
-      const avg = (document.getElementById('teAvg') || {}).textContent || '';
-      return {dens: dens.trim(), stress: stress.trim(), avg: avg.trim()};
+      return {dens: ((document.querySelector('.tecd[data-d="0"]') || {}).textContent || '').trim(),
+        stress: ((document.querySelector('.tecs[data-s="0"]') || {}).textContent || '').trim(),
+        avg: ((document.getElementById('teAvg') || {}).textContent || '').trim()};
     });
     check(`F1 8100 g reads 2.40 g/cm³ (${w})`, /2\.40/.test(f.dens || ''), `density="${f.dens}"`);
     check(`F2 500 kN reads 22.2 MPa (${w})`, /22\.2/.test(f.stress || '') && /22\.2/.test(f.avg || ''), `stress="${f.stress}" avg="${f.avg}"`);
 
-    // save must write nothing
     await page.evaluate(() => {const s = document.getElementById('teSave'); if (s) s.click();});
     await new Promise(r => setTimeout(r, 400));
     const after = await page.evaluate(() => localStorage.getItem('pours_v4'));
     check(`V3 preview writes nothing (${w})`, after === before, after === before ? 'pours unchanged' : 'POURS CHANGED');
 
-    // back to admin
     await page.evaluate(() => {const b = document.getElementById('teBack'); if (b) b.click();});
     await new Promise(r => setTimeout(r, 400));
     await page.evaluate(() => {const b = document.getElementById('prevBack'); if (b) b.click();});
@@ -181,7 +219,7 @@ for (const w of WIDTHS) {
       nav: (document.querySelector('nav') || {}).style.display || '',
       adminHome: (() => {const s = document.getElementById('statsBox'); return s ? !s.classList.contains('hide') : false;})(),
     }));
-    check(`V4 preview returns to the admin home (${w})`, !back.techmode && back.adminHome, `techmode=${back.techmode} nav=${back.nav} adminHome=${back.adminHome}`);
+    check(`V4 preview returns to the admin home (${w})`, !back.techmode && back.adminHome, `techmode=${back.techmode} adminHome=${back.adminHome}`);
     if (errs.length) check(`no page errors (${w})`, false, errs.join(' | '));
     await page.close();
   }
