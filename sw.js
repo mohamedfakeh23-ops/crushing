@@ -1,5 +1,5 @@
 /* Crushing app — opens offline, always tries the network first */
-var C = 'crushing-60';
+var C = 'crushing-61';
 var PRE = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', function (e) {
   self.skipWaiting();
@@ -16,8 +16,15 @@ self.addEventListener('activate', function (e) {
 });
 self.addEventListener('fetch', function (e) {
   if (e.request.method !== 'GET') return;
+  var req = e.request;
+  var net = function () {
+    try {
+      if (req.mode === 'navigate') return fetch(req.url, {cache: 'reload', credentials: 'same-origin'});
+    } catch (x) {}
+    return fetch(req);
+  };
   e.respondWith(
-    fetch(e.request).then(function (r) {
+    net().then(function (r) {
       if (r && r.ok) { var c = r.clone(); caches.open(C).then(function (k) { k.put(e.request, c); }); }
       return r;
     }).catch(function () {
